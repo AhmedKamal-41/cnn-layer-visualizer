@@ -1,20 +1,62 @@
 {
-  "model": "ResNet-50",
-  "weights": "IMAGENET1K_V2",
-  "targetClass": "tabby",
-  "originalScore": 0.25125613808631897,
   "imageSize": 224,
   "maskSize": 56,
   "regions": {
     "face": {
       "left": 78,
-      "top": 42,
-      "score": 0.2742796540260315
+      "top": 42
     },
     "background": {
       "left": 3,
-      "top": 118,
-      "score": 0.24825584888458252
+      "top": 118
     }
-  }
+  },
+  "models": {
+    "resnet50": {
+      "name": "ResNet-50",
+      "weights": "IMAGENET1K_V2",
+      "layer": "layer4",
+      "variants": {
+        "original": {
+          "score": 0.25125613808631897,
+          "topClass": "tabby",
+          "overlay": "overlay.webp"
+        },
+        "face": {
+          "score": 0.2742796540260315,
+          "topClass": "tabby",
+          "overlay": "resnet50-face.webp"
+        },
+        "background": {
+          "score": 0.24825584888458252,
+          "topClass": "tabby",
+          "overlay": "resnet50-background.webp"
+        }
+      }
+    },
+    "mobilenet_v2": {
+      "name": "MobileNet V2",
+      "weights": "IMAGENET1K_V2",
+      "layer": "features.17",
+      "variants": {
+        "original": {
+          "score": 0.14243558049201965,
+          "topClass": "tiger cat",
+          "overlay": "mobilenet_v2-original.webp"
+        },
+        "face": {
+          "score": 0.2568507194519043,
+          "topClass": "tabby",
+          "overlay": "mobilenet_v2-face.webp"
+        },
+        "background": {
+          "score": 0.14203613996505737,
+          "topClass": "tiger cat",
+          "overlay": "mobilenet_v2-background.webp"
+        }
+      }
+    }
+  },
+  "targetClass": "tabby",
+  "targetId": 281
 }

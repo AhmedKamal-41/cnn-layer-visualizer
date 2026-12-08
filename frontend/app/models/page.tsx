@@ -1,3 +1,4 @@
+import ModelEvidenceComparison from "@/components/ModelEvidenceComparison";
 import FamilyTables from "@/components/models/FamilyTables";
 import ModelScatterChart from "@/components/models/ModelScatterChart";
 import TierCards from "@/components/models/TierCards";
@@ -26,6 +27,8 @@ export default function ModelsPage() {
             then open the viewer to see what it learned.
           </p>
         </header>
+
+        <div className="mb-12"><ModelEvidenceComparison /></div>
 
         <section className="mb-16">
           <h2 className="mb-5 text-xl font-semibold text-zinc-900 dark:text-zinc-50">

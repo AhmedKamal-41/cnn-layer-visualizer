@@ -11,6 +11,7 @@ import GradCAMTimeline from '@/components/GradCAMTimeline'
 import RightDetailsPanel from '@/components/RightDetailsPanel'
 import Navbar from '@/components/Navbar'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import ComparePrediction from '@/components/viewer/ComparePrediction'
 import MethodCitations from '@/components/viewer/MethodCitations'
 
 export default function ViewerPage() {
@@ -143,6 +144,10 @@ export default function ViewerPage() {
                 )
               })()}
             </div>
+          )}
+
+          {job.status === 'succeeded' && jobData.prediction?.topk?.[0] && (
+            <ComparePrediction key={job.job_id} jobId={job.job_id} model={jobData.model} target={jobData.prediction.topk[0]} />
           )}
 
           {/* Main Content */}

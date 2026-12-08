@@ -2,9 +2,10 @@
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from app.core.config import settings
+from app.jobs.comparison import Comparison
 from app.jobs.models import (
     CAMInfo,
     ChannelInfo,
@@ -260,7 +261,7 @@ async def get_job_status(job_id: str):
         job_id=job.job_id,
         status=JobStatus.SUCCEEDED,
         model=ModelInfo(id=job.model_id, display_name=model_display_name),
-        input=InputInfo(image_url=f"/static/{job_id}/input.png"),
+        input=InputInfo(image_url=f"/static/{result.assets_manifest.get('input_job_id', job_id)}/input.png"),
         prediction=PredictionInfo(topk=prediction_classes),
         layers=layers_list,
         cams=cams_list,
@@ -269,6 +270,20 @@ async def get_job_status(job_id: str):
     )
 
     return response
+
+
+@router.get("/jobs/{job_id}/comparison", response_model=Comparison)
+@router.post("/jobs/{job_id}/comparison", response_model=Comparison)
+async def compare_prediction(job_id: str, request: Request):
+    job = await job_service.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="The original analysis has expired.")
+    if job.status != JobStatus.SUCCEEDED or job.result is None:
+        raise HTTPException(status_code=409, detail="Finish the original analysis first.")
+    comparison = job_service.comparison_for(job, start=request.method == "POST")
+    if comparison is None:
+        raise HTTPException(status_code=404, detail="No comparison has been requested.")
+    return comparison
 
 
 @router.get("/health")

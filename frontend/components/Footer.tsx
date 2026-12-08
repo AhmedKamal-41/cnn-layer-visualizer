@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 const PRODUCT_LINKS = [
-  { label: "Try Demo", href: "/models#model-evidence" },
+  { label: "Try Demo", href: "/#get-started" },
   { label: "Compare Models", href: "/models" },
   { label: "How It Works", href: "/#how-it-works" },
-  { label: "Features", href: "/#features" },
+  { label: "Walkthrough", href: "/#features" },
 ];
 
 const RESOURCES_LINKS = [

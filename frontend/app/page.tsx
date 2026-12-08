@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Footer from '@/components/Footer'
 import LandingHero from '@/components/landing/LandingHero'
+import PredictionWalkthrough from '@/components/landing/PredictionWalkthrough'
 import ModelsDashboardPromo from '@/components/landing/ModelsDashboardPromo'
 import RunInferenceSection from '@/components/landing/RunInferenceSection'
 import { rememberJob } from '@/lib/recent-jobs'
@@ -181,104 +182,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* What You'll See */}
-        <section id="features" className="scroll-mt-20 bg-surface py-20 lg:py-28">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-ink md:text-4xl">What You&apos;ll See</h2>
-              <p className="mx-auto max-w-2xl text-lg text-muted">
-                Explore every layer of a CNN&apos;s decision-making process
-              </p>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-inset">
-                  <div className="grid h-full grid-cols-2 grid-rows-2 gap-1 p-1">
-                    <div className="rounded-sm bg-gradient-to-br from-amber-400 to-rose-500" />
-                    <div className="rounded-sm bg-gradient-to-br from-cyan-400 to-action" />
-                    <div className="rounded-sm bg-gradient-to-br from-emerald-400 to-teal-600" />
-                    <div className="rounded-sm bg-gradient-to-br from-violet-400 to-fuchsia-600" />
-                  </div>
-                </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
-                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-3 text-xl font-bold text-ink">Feature Maps</h3>
-                <p className="leading-relaxed text-muted">
-                  See what each layer focuses on as the network processes your image through different levels of abstraction.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-action/5">
-                  <img
-                    src="/imgs/cat_gradcam.png"
-                    alt="Example Grad-CAM heatmap visualization"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-copper-tint">
-                  <svg className="h-6 w-6 text-copper" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <defs>
-                      <linearGradient id="heatmapGradCard" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
-                        <stop offset="50%" stopColor="currentColor" stopOpacity="0.6" />
-                        <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
-                      </linearGradient>
-                    </defs>
-                    <rect x="3" y="3" width="18" height="18" rx="2" fill="url(#heatmapGradCard)" stroke="currentColor" strokeWidth="2" />
-                    <circle cx="9" cy="9" r="1.5" fill="currentColor" />
-                    <circle cx="15" cy="9" r="1.5" fill="currentColor" />
-                    <circle cx="9" cy="15" r="1.5" fill="currentColor" />
-                    <circle cx="15" cy="15" r="1.5" fill="currentColor" />
-                  </svg>
-                </div>
-                <h3 className="mb-3 text-xl font-bold text-ink">Grad-CAM</h3>
-                <p className="leading-relaxed text-muted">
-                  Understand why the model predicted that class with heatmap visualizations showing the most important regions.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-canvas p-4">
-                  <div className="flex h-full flex-col justify-center gap-2">
-                    <div className="h-2.5 w-full max-w-full rounded bg-track">
-                      <div className="h-full w-[94%] rounded bg-analysis" />
-                    </div>
-                    <div className="h-2.5 w-full max-w-full rounded bg-track">
-                      <div className="h-full w-[4%] rounded bg-violet-500" />
-                    </div>
-                    <div className="h-2.5 w-full max-w-full rounded bg-track">
-                      <div className="h-full w-[2%] rounded bg-amber-500" />
-                    </div>
-                  </div>
-                </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-analysis-tint">
-                  <svg className="h-6 w-6 text-analysis" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-3 text-xl font-bold text-ink">Prediction Breakdown</h3>
-                <p className="leading-relaxed text-muted">
-                  Track confidence scores and explore the top predicted classes with detailed probability breakdowns.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <PredictionWalkthrough />
 
         <ModelsDashboardPromo />
 

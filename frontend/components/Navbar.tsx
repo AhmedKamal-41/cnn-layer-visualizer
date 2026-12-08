@@ -55,7 +55,7 @@ export default function Navbar() {
                 viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6 flex-shrink-0 sm:h-8 sm:w-8"
+                className="hidden h-6 w-6 flex-shrink-0 min-[360px]:block sm:h-8 sm:w-8"
               >
                 {/* Outer lens ring */}
                 <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2" className="text-accent" fill="none" />

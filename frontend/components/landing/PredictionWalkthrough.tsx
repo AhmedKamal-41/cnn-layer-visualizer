@@ -12,9 +12,9 @@ const steps = [
   },
   {
     title: 'Trace the prediction',
-    file: 'heatmap-grid.webp',
-    alt: 'A seven-by-seven Grad-CAM grid with warm cells showing stronger contributions',
-    detail: 'Each cell shows one location in the model’s final 7 × 7 grid. Warmer cells contributed more strongly to the tabby score.',
+    file: 'heatmap.webp',
+    alt: 'A Grad-CAM heatmap with warm regions against a cool background',
+    detail: 'Grad-CAM traces the tabby score back to the last convolutional layer. Warmer colors mark regions with a stronger positive contribution.',
   },
   {
     title: 'Locate the evidence',
@@ -32,7 +32,7 @@ export default function PredictionWalkthrough() {
         <ol className="mt-8 grid gap-8 sm:grid-cols-3 sm:gap-5 lg:gap-8">
           {steps.map((step, index) => (
             <li key={step.file}>
-              <Image src={'/imgs/mask-experiment/' + step.file} width={example.imageSize} height={example.imageSize} unoptimized alt={step.alt} style={step.file === 'heatmap-grid.webp' ? { imageRendering: 'pixelated' } : undefined} className="block h-auto w-full rounded-xl border border-line" />
+              <Image src={'/imgs/mask-experiment/' + step.file} width={example.imageSize} height={example.imageSize} unoptimized alt={step.alt} className="block h-auto w-full rounded-xl border border-line" />
               <h3 className="mt-4 flex items-baseline gap-2 text-lg font-semibold text-ink">
                 <span className="font-mono text-sm text-analysis">{index + 1}.</span>{step.title}
               </h3>

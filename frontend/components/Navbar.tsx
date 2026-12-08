@@ -41,7 +41,7 @@ export default function Navbar() {
   return (
     <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-4 xl:px-8">
-        <div className="flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4">
+        <div className="flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
           {/* Logo */}
           <div className="w-fit flex-shrink-0">
             <Link
@@ -76,7 +76,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          <div className="hidden items-center gap-4 whitespace-nowrap lg:ml-1 lg:flex xl:ml-28 xl:gap-6">
+          <div className="hidden items-center gap-4 whitespace-nowrap lg:flex lg:justify-self-center xl:gap-6">
             {navigation.map(link => (
               <Link key={link.label} href={link.href} className="py-2 text-sm font-medium text-body transition-colors hover:text-accent">
                 {link.label}
@@ -84,7 +84,7 @@ export default function Navbar() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 lg:justify-self-end">
             <Link href="/#get-started" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-action px-3.5 text-sm font-semibold text-white hover:bg-action-hover">
               Try Demo <span aria-hidden="true" className="hidden sm:inline">→</span>
             </Link>

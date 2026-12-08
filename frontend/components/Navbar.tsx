@@ -1,12 +1,47 @@
-import Link from 'next/link'
+'use client'
 
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import ThemeSelect from './ThemeSelect'
 
+const navigation = [
+  { label: 'Walkthrough', href: '/#features' },
+  { label: 'Models', href: '/#get-started' },
+  { label: 'Compare Models', href: '/models' },
+  { label: 'Get Started', href: '/#get-started' },
+  { label: 'How it works', href: '/#how-it-works' },
+]
+
 export default function Navbar() {
+  const [open, setOpen] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function dismiss(event: Event) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        trigger.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+
   return (
-    <nav className="sticky top-0 z-50 backdrop-blur-md bg-surface/95 border-b border-line">
-      <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 lg:px-4 xl:px-8">
-        <div className="flex h-16 items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-3 xl:gap-4 xl:grid-cols-[1fr_auto_1fr]">
+    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-md">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-4 xl:px-8">
+        <div className="flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4">
           {/* Logo */}
           <div className="w-fit flex-shrink-0">
             <Link
@@ -20,7 +55,7 @@ export default function Navbar() {
                 viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="hidden h-6 w-6 flex-shrink-0 min-[380px]:block sm:h-8 sm:w-8"
+                className="hidden h-6 w-6 flex-shrink-0 min-[360px]:block sm:h-8 sm:w-8"
               >
                 {/* Outer lens ring */}
                 <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2" className="text-accent" fill="none" />
@@ -41,62 +76,38 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden items-center justify-self-center gap-3 whitespace-nowrap lg:flex xl:gap-6">
-            <Link href="/#features"
-              className="text-sm font-medium text-body hover:text-accent transition-colors"
-            >
-              Walkthrough
-            </Link>
-            <Link href="/#get-started"
-              className="text-sm font-medium text-body hover:text-accent transition-colors"
-            >
-              Models
-            </Link>
-            <Link
-              href="/models"
-              className="text-sm font-medium text-body hover:text-accent transition-colors"
-            >
-              Compare Models
-            </Link>
-            <Link href="/#get-started"
-              className="text-sm font-medium text-body hover:text-accent transition-colors"
-            >
-              Get Started
-            </Link>
-            <Link href="/#how-it-works"
-              className="text-sm font-medium text-body hover:text-accent transition-colors"
-            >
-              How it works
-            </Link>
+          <div className="hidden items-center gap-4 whitespace-nowrap lg:ml-1 lg:flex xl:ml-28 xl:gap-6">
+            {navigation.map(link => (
+              <Link key={link.label} href={link.href} className="py-2 text-sm font-medium text-body transition-colors hover:text-accent">
+                {link.label}
+              </Link>
+            ))}
           </div>
 
-          <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
-            <a
-              href="https://github.com/AhmedKamal-41/cnn-layer-visualizer"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden items-center gap-2 rounded-lg border border-line bg-surface lg:inline-flex px-3 py-1.5 text-sm font-medium text-body transition-colors hover:bg-canvas"
-              aria-label="View source on GitHub"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.07.78 2.16 0 1.56-.01 2.81-.01 3.19 0 .31.21.68.8.56C20.71 21.39 24 17.08 24 12 24 5.65 18.85.5 12 .5z" />
-              </svg>
-              GitHub
-            </a>
-            <Link href="/jobs" aria-label="Jobs, recent analyses" className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-body hover:bg-inset hover:text-ink">Jobs</Link>
-            <ThemeSelect />
-            <Link
-              href="/#get-started"
-              aria-label="Try Demo"
-              title="Try Demo"
-              className="inline-flex min-h-10 min-w-9 items-center justify-center whitespace-nowrap px-2 py-2 min-[420px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 min-[420px]:hidden">
-                <path d="M7 4v16l13-8z" />
-              </svg>
-              <span className="hidden min-[420px]:inline">Try Demo</span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link href="/#get-started" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-action px-3.5 text-sm font-semibold text-white hover:bg-action-hover">
+              Try Demo <span aria-hidden="true" className="hidden sm:inline">→</span>
             </Link>
+            <div ref={menu} className="relative border-l border-line pl-2 sm:pl-3">
+              <button ref={trigger} type="button" aria-expanded={open} aria-controls="site-options"
+                onClick={() => setOpen(!open)} className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium text-body hover:bg-inset">
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4">
+                  <path d="M3 6h14M3 10h14M3 14h9" strokeLinecap="round" />
+                </svg>
+                Menu
+              </button>
+              <div id="site-options" hidden={!open} className="absolute right-0 top-full mt-2 max-h-[calc(100dvh-5rem)] w-60 overflow-y-auto rounded-xl border border-line bg-surface p-2 text-sm shadow-lg">
+                <div className="mb-1 border-b border-line pb-1 lg:hidden">
+                  {navigation.map(link => (
+                    <Link key={link.label} href={link.href} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-md px-3 font-medium text-body hover:bg-inset">
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+                <Link href="/jobs" onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-md px-3 font-medium text-ink hover:bg-inset">Recent jobs</Link>
+                <div className="mt-1 border-t border-line pt-1"><ThemeSelect /></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -41,13 +41,13 @@ RUN echo "=== Verifying copied files ===" && \
     fi
 COPY model_registry.yaml .
 
-COPY start.sh ./
+COPY start.sh worker-start.sh ./
 
 RUN mkdir -p /app/storage && chmod 755 /app/storage
 
 RUN useradd -m -u 1000 appuser && \
     chown -R appuser:appuser /app && \
-    chmod +x /app/start.sh
+    chmod +x /app/start.sh /app/worker-start.sh
 
 USER appuser
 

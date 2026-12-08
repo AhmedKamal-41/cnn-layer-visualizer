@@ -84,16 +84,20 @@ def register_forward_hooks(
         return hook_fn
 
     # Register hooks for each layer path
-    for layer_path in layer_paths:
-        try:
-            layer = get_layer_by_path(model, layer_path)
-            hook_fn = create_hook(layer_path)
-            handle = layer.register_forward_hook(hook_fn)
-            handles.append(handle)
-            logger.debug(f"Registered hook on layer: {layer_path}")
-        except ValueError as e:
-            logger.warning(f"Failed to register hook on '{layer_path}': {e}")
-            # Continue with other layers
+    try:
+        for layer_path in layer_paths:
+            try:
+                layer = get_layer_by_path(model, layer_path)
+                hook_fn = create_hook(layer_path)
+                handle = layer.register_forward_hook(hook_fn)
+                handles.append(handle)
+                logger.debug(f"Registered hook on layer: {layer_path}")
+            except ValueError as e:
+                logger.warning(f"Failed to register hook on '{layer_path}': {e}")
+                # Continue with other layers
+    except Exception:
+        remove_hooks(handles)
+        raise
 
     return activations, handles
 

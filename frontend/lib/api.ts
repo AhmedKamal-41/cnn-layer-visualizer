@@ -54,8 +54,10 @@ export interface JobResponse {
   model_id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   progress: number
+  stage?: string
   message?: string
   created_at: string
+  expires_at?: string | null
   result?: any
 }
 
@@ -130,20 +132,19 @@ export async function createJob(
   return response.json()
 }
 
-/**
- * Get job status by job_id
- */
-export async function getJobStatus(jobId: string): Promise<JobResponse> {
-  const response = await fetch(getApiUrl(`/api/v1/jobs/${jobId}`))
+export class JobUnavailableError extends Error {}
 
-  if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error(`Job ${jobId} not found`)
-    }
-    const error = await response.json().catch(() => ({ detail: 'Unknown error' }))
-    throw new Error(error.detail || `HTTP error! status: ${response.status}`)
+/** Read the latest worker state, including after this page is reopened. */
+export async function getJobStatus(jobId: string, signal?: AbortSignal): Promise<JobResponse> {
+  const response = await fetch(getApiUrl(`/api/v1/jobs/${encodeURIComponent(jobId)}`), {
+    cache: 'no-store',
+    signal,
+  })
+
+  if ([404, 410, 422].includes(response.status)) {
+    throw new JobUnavailableError('This job link is invalid or the analysis has expired.')
   }
-
+  if (!response.ok) throw new Error(`Could not read job status (HTTP ${response.status}).`)
   return response.json()
 }
 

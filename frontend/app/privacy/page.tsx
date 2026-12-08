@@ -19,8 +19,8 @@ export default function PrivacyPage() {
         <Section title="The short version">
           <p>
             ConvLens is an open-source educational tool. We don&apos;t track you, we don&apos;t show
-            ads, and we don&apos;t sell anything. Images you upload are processed in memory to
-            generate visualizations and are not retained beyond the duration of your session.
+            ads, and we don&apos;t sell anything. A background worker processes your upload so
+            you can leave and return to the analysis using its job link.
           </p>
         </Section>
 
@@ -29,20 +29,30 @@ export default function PrivacyPage() {
             <li>
               <strong>Uploaded images.</strong> Images you upload for analysis are sent to
               our backend, processed by a PyTorch model, and used to generate Grad-CAM and
-              feature map visualizations. They are stored temporarily on the server&apos;s
-              filesystem during processing and deleted when the server restarts (typically
-              within hours).
+              feature map visualizations. The worker stores the image and job on a persistent
+              volume while the job is queued or running.
             </li>
             <li>
               <strong>Generated visualizations.</strong> Output images (heatmaps, overlays,
-              feature maps) are stored alongside your job temporarily and served back to
-              your browser. These are also ephemeral.
+              feature maps) are available through your job link. Anyone with that link or
+              job ID can open the analysis. The worker schedules the job, original image,
+              and results for deletion 24 hours after the job finishes.
             </li>
             <li>
               <strong>No personal information.</strong> ConvLens does not require accounts,
               does not collect names, emails, or any identifying information.
             </li>
           </ul>
+        </Section>
+
+        <Section title="This browser">
+          <p>
+            Your browser stores your appearance preference and links to up to 20 recent
+            analyses. Each entry contains a job ID, model name, and timing information.
+            ConvLens removes older entries when you use the history or run an analysis.
+            After this browser receives a finished job, it uses the job’s expiry time
+            to remove the link. Unopened links expire locally after seven days. Clearing site data removes this history from your browser.
+          </p>
         </Section>
 
         <Section title="What we don't do">

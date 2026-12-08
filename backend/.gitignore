@@ -55,3 +55,6 @@ Thumbs.db
 # Logs
 *.log
 
+
+# Local private inference queue
+storage-state/

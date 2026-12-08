@@ -1,5 +1,6 @@
 """API v1 routes."""
 
+import asyncio
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -24,8 +25,8 @@ from app.jobs.models import (
     TimingsInfo,
 )
 from app.jobs.service import job_service
+from app.jobs.store import QueueFull
 from app.models.layer_mapping import get_default_cam_layers
-from app.models.loaders import load_model
 from app.models.registry import get_model_config, list_models
 
 router = APIRouter()
@@ -61,7 +62,7 @@ async def create_job(
 
     # Read image bytes
     try:
-        image_bytes = await image.read()
+        image_bytes = await image.read(settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1)
         if len(image_bytes) == 0:
             raise HTTPException(status_code=400, detail="Image file is empty")
 
@@ -95,7 +96,10 @@ async def create_job(
             raise HTTPException(status_code=400, detail="cam_layers must contain at least one layer")
 
     # Create job
-    job_id = await job_service.create_job(model_id, image_bytes, top_k=top_k, cam_layers=cam_layers_list)
+    try:
+        job_id = await job_service.create_job(model_id, image_bytes, top_k=top_k, cam_layers=cam_layers_list)
+    except QueueFull as exc:
+        raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "15"}) from exc
 
     # Return job record
     job = await job_service.get_job(job_id)
@@ -125,14 +129,7 @@ async def debug_model_modules(model_id: str):
         raise HTTPException(status_code=404, detail=f"Model '{model_id}' not found in registry")
 
     try:
-        # Load the model
-        model = load_model(model_id)
-
-        # Get all named modules
-        module_names = []
-        for name, _ in model.named_modules():
-            if name:  # Skip empty name (root module)
-                module_names.append(name)
+        module_names = await asyncio.to_thread(job_service.model_modules, model_id)
 
         return {
             "model_id": model_id,
@@ -260,6 +257,8 @@ async def get_job_status(job_id: str):
     response = JobResultResponse(
         job_id=job.job_id,
         status=JobStatus.SUCCEEDED,
+        created_at=job.created_at,
+        expires_at=job.expires_at,
         model=ModelInfo(id=job.model_id, display_name=model_display_name),
         input=InputInfo(image_url=f"/static/{result.assets_manifest.get('input_job_id', job_id)}/input.png"),
         prediction=PredictionInfo(topk=prediction_classes),
@@ -294,6 +293,8 @@ async def health_check():
     Returns:
         Health status
     """
+    if not job_service.healthy:
+        raise HTTPException(status_code=503, detail="Analysis worker is starting or reconnecting.")
     return {"status": "ok"}
 
 

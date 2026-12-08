@@ -1,6 +1,5 @@
 """Shared pytest fixtures for backend tests."""
 
-import os
 import tempfile
 import io
 from pathlib import Path
@@ -10,6 +9,8 @@ import pytest
 from PIL import Image
 from fastapi.testclient import TestClient
 
+from app.jobs.durable import DurableJobService
+from app.jobs.models import JobResult
 from app.main import app
 
 
@@ -36,15 +37,31 @@ def sample_image_bytes(sample_image: Image.Image) -> bytes:
 
 
 @pytest.fixture
-def client() -> Generator[TestClient, None, None]:
-    """Create a FastAPI test client."""
-    # Reset the module-level job_service singleton so each test gets a fresh
-    # asyncio.Queue/Lock/worker_task. Without this, the queue from a prior
-    # test's closed event loop leaves waiters parked forever and the next
-    # TestClient's startup hangs indefinitely.
-    from app.jobs.service import job_service
-    job_service.__init__()
+def worker_service(tmp_path, monkeypatch):
+    service = DurableJobService(db_path=tmp_path / "jobs.sqlite", storage_dir=tmp_path / "assets")
+    monkeypatch.setattr("app.api.v1.routes.job_service", service)
+    return service
 
-    with TestClient(app) as test_client:
-        yield test_client
 
+@pytest.fixture
+def inference_result():
+    return JobResult(prediction={"topk": [{"class_id": 281, "class_name": "tabby", "prob": 0.8}]})
+
+
+@pytest.fixture
+def saved_inference(inference_result, monkeypatch):
+    def analyze(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, on_progress):
+        image = storage_dir / job_id / "input.png"
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.write_bytes(image_bytes)
+        return inference_result
+
+    monkeypatch.setattr("app.jobs.durable.run_inference", analyze)
+
+
+@pytest.fixture
+def client(worker_service):
+    # Drive the consumer explicitly in tests that assert queued or running states.
+    client = TestClient(app)
+    yield client
+    client.close()

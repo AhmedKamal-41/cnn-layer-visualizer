@@ -94,13 +94,14 @@ The frontend is identical for both targets — it points at whichever backend UR
 
 ConvLens supports two parallel deployment targets. Both run from the same backend code; the active path is selected at deploy time by the `STORAGE_BACKEND` environment variable.
 
-### Railway (existing)
+### Railway
 
-- Docker Compose, single backend container alongside the Next.js frontend container.
-- `STORAGE_BACKEND=filesystem` (or unset — filesystem is the default, so existing Railway deploys are unaffected).
-- Generated PNGs are written to `./storage/` inside the container and mounted as a volume so assets persist for the duration of a deploy.
-- Served back to the browser via FastAPI's `StaticFiles` mount at `/static/...`.
-- Reference: [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile).
+The frontend calls the public FastAPI service. With `CONVLENS_WORKER_URL` set, that service forwards API requests and artifact reads to the private inference worker. The worker runs one analysis or comparison at a time. Both services use the backend Docker image.
+
+- **API** — Set `CONVLENS_WORKER_URL=http://inference-worker.railway.internal:8000`.
+- **Worker** — Mount a volume at `/data`, set `STORAGE_DIR=/data/artifacts`, `JOB_DB_PATH=/data/state/jobs.sqlite3`, `HOST=::` and `PORT=8000`. Start `/app/worker-start.sh` with `RAILWAY_RUN_UID=0` for volume initialization. The script runs the application as `appuser`.
+- **Retention** — Job IDs and images survive a service restart. Results are available for 24 hours after completion. Anyone with the viewer link can open the result.
+- **Local development** — [Docker Compose](docker-compose.yml) runs the same split using a named volume. Starting the backend directly without `CONVLENS_WORKER_URL` runs the worker and endpoints together.
 
 ### AWS (new)
 
@@ -137,74 +138,16 @@ decision:
 
 ### Request Lifecycle
 
-A typical inference request flows through the system as follows:
-
-```
-┌──────────┐         ┌─────────────┐         ┌──────────────┐
-│  Client  │────────▶  FastAPI    ───────▶     Validator   │
-│ (Next.js)│  POST   │   Router    │         │  (image,     │
-└──────────┘  /jobs  └─────────────┘         │   schema)    │
-     ▲                     │                 └──────┬───────┘
-     │                     │                        │
-     │ poll /jobs/{id}     ▼                        ▼
-     │              ┌─────────────┐         ┌──────────────┐
-     │              │ Job Service │◀────────│  Hash Cache │
-     │              │ (in-memory  │  hit?   │   Lookup     │
-     │              │  queue)     │         └──────────────┘
-     │              └──────┬──────┘                │
-     │                     │                       │ miss
-     │                     ▼                       ▼
-     │              ┌─────────────┐         ┌──────────────┐
-     │              │  Worker     │◀───────│   Model      │
-     │              │  (asyncio   │  load   │   Registry   │
-     │              │   task)     │         │   (YAML)     │
-     │              └──────┬──────┘         └──────────────┘
-     │                     │
-     │                     ▼
-     │              ┌─────────────────────────────────────┐
-     │              │      Inference Pipeline             │
-     │              │  ┌────────┐  ┌─────────┐  ┌──────┐  │
-     │              │  │Forward │─▶│ Feature │─▶│Grad-   │ 
-     │              │  │ Pass   │  │  Maps   │  │ CAM  │  │
-     │              │  └────────┘  └─────────┘  └──────┘  │
-     │              └──────────────┬──────────────────────┘
-     │                             │
-     │                             ▼
-     │                      ┌──────────────┐
-     └──────────────────────│  Storage     │
-           result URLs      │  (filesystem)│
-                            └──────────────┘
-```
-
-The frontend polls `GET /api/v1/jobs/{job_id}` until status transitions from
-`pending` → `processing` → `succeeded`. Generated assets (feature maps, Grad-CAM
-overlays) are served as static files at `/static/{path}`.
+1. The browser uploads the image to the public API. The worker stores the input and a queued job record in SQLite before returning its ID.
+2. The browser opens `/viewer/{job_id}`. It can close the tab or navigate elsewhere while the private worker runs.
+3. The worker writes the current stage and progress to SQLite and saves feature maps and heatmaps on its volume.
+4. The viewer retrieves the latest state from `GET /api/v1/jobs/{job_id}`. Reopen a job from **Jobs**, by pasting its ID, or by visiting its saved URL.
 
 ### Architectural Decisions
 
-#### Decision 1 — In-process job queue over external broker
+#### Decision 1 — A durable queue on the inference worker
 
-**Context.** Job processing requires a queue to decouple HTTP request handling from
-multi-second PyTorch inference.
-
-**Options considered.**
-- Celery + Redis: industry standard, supports retries, distributed workers
-- RQ + Redis: simpler than Celery, fewer features
-- In-process asyncio queue: no external dependency
-
-**Decision.** In-process asyncio queue with a single background worker.
-
-**Rationale.** ConvLens's deployment target is a single-container service (Railway,
-Fly.io, Render). Adding Redis would double the operational footprint, require a
-managed Redis instance, and introduce network latency for what is fundamentally a
-single-machine workload. The trade — losing horizontal scalability and persistence
-across restarts — is acceptable for a single-region inference service where the
-typical job completes in under one second after model warmup.
-
-**When this would be revisited.** If sustained traffic exceeds ~30 jobs per minute,
-or if multi-region deployment is required, the queue should be migrated to Celery +
-Redis. The job interface is intentionally narrow (`enqueue`, `get_status`,
-`get_result`) to make this swap mechanical.
+SQLite and the generated images share one persistent volume. The worker claims queued jobs transactionally and retries interrupted work after restart. The API can restart independently. A single consumer bounds model memory usage and serializes GPU-free inference and comparison work.
 
 #### Decision 2 — YAML model registry over hardcoded model definitions
 
@@ -245,72 +188,15 @@ would load the model on every request.
 - Lazy LRU cache with bounded capacity: load on first request, evict least
   recently used when capacity is reached
 
-**Decision.** Lazy LRU cache with capacity of 4 models (configurable via
-`MODEL_CACHE_SIZE`), with eager preloading of the 3 most-used models
-(ResNet-18, ResNet-50, MobileNet V2) during startup.
+**Decision.** The production worker loads weights on demand and retains one model in memory. `MODEL_CACHE_MAX` controls cache capacity. A first run can take longer while the worker downloads weights.
 
-**Rationale.** The 80/20 rule applies to model selection — most users pick from a
-small set of well-known architectures. Eager preload of the popular three eliminates
-cold-start latency for the majority of requests. The LRU cache handles the long
-tail without exhausting RAM. Capacity of 4 is calibrated against a 1GB container
-memory budget assuming an average model size of ~50MB plus PyTorch runtime overhead.
+#### Decision 4 — Job artifacts on the worker volume
 
-**Memory math.** 4 models × ~50MB average = ~200MB for weights, ~400MB for PyTorch
-runtime and intermediate tensors during inference, ~200MB for FastAPI process
-overhead. Total ~800MB — fits comfortably in a 1GB container with headroom.
+Each job has its own artifact directory. The API serves the result URLs through the private worker. SQLite state lives outside the public artifact directory. The worker periodically removes expired records and files.
 
-#### Decision 4 — File-based asset storage over object storage
+#### Decision 5 — Poll for progress while the viewer is open
 
-**Context.** Each completed job generates ~10–40 PNG files (feature map
-visualizations, Grad-CAM overlays). These need to be served back to the frontend.
-
-**Options considered.**
-- Cloudflare R2 / AWS S3 with public URLs
-- Local filesystem mounted as a volume
-- Embed images as base64 in the JSON response
-
-**Decision.** Local filesystem under `./storage/`, served via FastAPI's
-`StaticFiles` mount.
-
-**Rationale.** Generated assets are ephemeral — they are tied to a specific job and
-become uninteresting once the user closes the page. Long-term storage is not a
-requirement. The filesystem approach has zero external dependencies, zero per-byte
-cost, and no network round-trips between worker and storage layer.
-
-**Trade.** On Railway and similar platform-as-a-service deployments, the filesystem
-is reset on every redeploy, so old job results disappear. For ConvLens, this is
-correct behavior — there is no notion of historical jobs in the user model.
-
-**When this would be revisited.** If the system gains user accounts and historical
-job browsing, R2 or S3 becomes necessary. The storage interface in
-`app/services/storage.py` is intentionally abstract to make this swap a
-single-class change.
-
-#### Decision 5 — Polling over WebSockets / SSE for job status
-
-**Context.** The frontend needs to show real-time progress as jobs move from
-`pending` to `processing` to `succeeded`.
-
-**Options considered.**
-- WebSocket subscription per job
-- Server-Sent Events (SSE) stream
-- HTTP long polling
-- Short polling with `setInterval`
-
-**Decision.** Short polling at 500ms intervals.
-
-**Rationale.** Most jobs complete within 1–3 seconds after model warmup. The total
-number of poll requests per job is 2–6. The implementation complexity of WebSockets
-or SSE — connection lifecycle, reconnection logic, proxy compatibility, and CORS
-handling for streaming responses — is not justified by the marginal latency
-improvement at this scale. Polling is also stateless on the server, which composes
-cleanly with the in-process queue design.
-
-**When this would be revisited.** If average job duration exceeds 10 seconds, or if
-the polling endpoint becomes a measurable percentage of total CPU, SSE is the
-recommended migration path. SSE is preferred over WebSockets because the
-communication is unidirectional (server → client) and SSE works through standard
-HTTP infrastructure without protocol upgrades.
+The viewer fetches status periodically, pauses polling while the tab is hidden, and retries temporary connection failures. Reopening a link retrieves the current stage or the completed result. Polling stops when a job finishes or expires.
 
 #### Decision 6 — Dual deployment targets via storage abstraction
 
@@ -396,18 +282,7 @@ compatible with OpenTelemetry conventions for future migration.
 
 ### Capacity Planning
 
-At current optimization levels, on a single 1 vCPU / 1GB RAM container:
-
-- **Cold start:** ~3 seconds (FastAPI boot + preload of 3 default models)
-- **Warm inference (cached model):** 180-300ms per job for ResNet-50-class models
-- **Cache hit (identical request):** <10ms
-- **Sustainable throughput:** ~10-15 jobs/minute single-stream
-- **Memory ceiling:** ~800MB resident with 4 models cached
-
-Beyond ~15 jobs/minute, the system would benefit from horizontal scaling, which
-would require migrating the in-process queue to Celery + Redis as described in
-Decision 1. The codebase is structured to make this migration mechanical: the
-`JobService` interface is small (3 methods), and all job state goes through it.
+The worker processes one job at a time. When measuring capacity, distinguish cold model downloads, warm inference, and repeated analyses served from the result cache. Queue wait and per-stage updates are visible in the job viewer. Scaling to multiple worker machines would require shared job and artifact storage.
 
 ## Architecture
 
@@ -425,11 +300,11 @@ ConvLens follows a microservices architecture with clear separation between fron
 The backend implements an asynchronous job processing pipeline:
 
 - **API Layer**: RESTful endpoints for job creation, status polling, and resource retrieval
-- **Job Service**: In-memory queue system with background worker for processing inference jobs
+- **Job Service**: SQLite queue on a persistent volume, consumed by the private inference worker
 - **Model Registry**: Centralized configuration for model metadata, preprocessing parameters, and layer mappings
 - **Inference Engine**: PyTorch-based model loading and forward pass execution
 - **Visualization Pipeline**: Feature map extraction, Grad-CAM generation, and asset serialization
-- **Cache Layer**: In-memory image hash caching to avoid reprocessing identical inputs
+- **Cache Layer**: Reusable completed analyses keyed by image and analysis settings
 - **Storage Service**: File system abstraction for persisting generated visual assets
 
 ### Frontend Architecture

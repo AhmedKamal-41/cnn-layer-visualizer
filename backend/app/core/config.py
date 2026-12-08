@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # Storage Configuration
     STORAGE_DIR: Path = Path("./storage")
 
+    CONVLENS_WORKER_URL: str = ""
+    JOB_DB_PATH: Path | None = None
+
     # Model Registry
     MODEL_REGISTRY_PATH: Path = Path(__file__).parent.parent.parent / "model_registry.yaml"
 

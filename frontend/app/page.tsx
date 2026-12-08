@@ -6,6 +6,7 @@ import Footer from '@/components/Footer'
 import LandingHero from '@/components/landing/LandingHero'
 import ModelsDashboardPromo from '@/components/landing/ModelsDashboardPromo'
 import RunInferenceSection from '@/components/landing/RunInferenceSection'
+import { rememberJob } from '@/lib/recent-jobs'
 import { createJob, getModels, Model } from '@/lib/api'
 
 const HOW_STEPS = [
@@ -102,6 +103,8 @@ export default function Home() {
 
     try {
       const jobResponse = await createJob(selectedFile, selectedModel)
+      const displayName = models.find(model => model.id === selectedModel)?.display_name || selectedModel
+      rememberJob(jobResponse.job_id, displayName)
       router.push(`/viewer/${jobResponse.job_id}`)
     } catch (err) {
       console.error('Failed to create job:', err)

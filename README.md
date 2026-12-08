@@ -1,4 +1,4 @@
-# 🔍 ConvLens
+<h1 align="center"><img src="frontend/app/icon.svg" width="38" height="38" align="middle" alt="" /> ConvLens</h1>
 
 <div align="center">
 
@@ -21,7 +21,20 @@
 
 ## 📋 Table of Contents
 
-[Overview](#overview) · [Features](#features) · [Tech Stack](#tech-stack) · [System Architecture](#system-architecture) · [Getting Started](#getting-started) · [Configuration](#configuration) · [API Reference](#api-reference) · [Project Structure](#project-structure) · [Deployment](#deployment) · [Author](#author)
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [System architecture](#system-architecture)
+  - [Railway services and storage](#railway-services)
+  - [Job lifecycle and recovery](#job-lifecycle)
+  - [Inside the inference pipeline](#inference-pipeline)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [API reference](#api-reference)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Author](#author)
 
 ## 🎯 Overview <a id="overview"></a>
 
@@ -33,6 +46,30 @@ On the kitten below, ResNet-50 ranked **tabby** first with a **25.1%** score. Al
 | :---: | :---: | :---: |
 | ![Square crop of the kitten seen by ResNet-50](frontend/public/imgs/mask-experiment/original.webp) | ![Grad-CAM map for the tabby class](frontend/public/imgs/mask-experiment/heatmap.webp) | ![Heatmap aligned with the kitten photo](frontend/public/imgs/mask-experiment/overlay.webp) |
 | The model receives a 224 × 224 crop. | Warmer regions contribute more strongly to the tabby score. | The overlay locates those regions on the photo. |
+
+## Screenshots <a id="screenshots"></a>
+
+### Start an analysis
+
+![ConvLens landing page with an annotated kitten and its predicted class](docs/screenshots/landing.webp)
+
+The landing page previews a labeled prediction. **Try Demo** opens the upload form, where you choose a model and submit your own image.
+
+### Inspect a completed prediction
+
+![Completed ConvLens job with the network diagram and prediction viewer](docs/screenshots/viewer.webp)
+
+Open a completed job to follow the image through the network. The diagram connects the input, the recorded stages, and the final prediction. Selecting a stage opens its feature maps.
+
+![Layer explorer displaying the selected layer and its feature maps](docs/screenshots/layers.webp)
+
+Each tile shows one channel's response to the same image. In the Grad-CAM view, choosing a class changes the question to which regions contributed to that class score.
+
+### Compare model tradeoffs
+
+![ConvLens scatter plot of model accuracy against CPU inference time](docs/screenshots/models.webp)
+
+The comparison chart plots ImageNet accuracy against approximate CPU inference time. Bubble size represents parameter count. These benchmark values help you choose a model before uploading your image.
 
 ## ✨ Features <a id="features"></a>
 
@@ -54,6 +91,8 @@ On the kitten below, ResNet-50 ranked **tabby** first with a **25.1%** score. Al
 
 ## 🏗️ System Architecture <a id="system-architecture"></a>
 
+### Railway services and storage <a id="railway-services"></a>
+
 ```mermaid
 flowchart TD
     A["Browser / Next.js viewer"] -->|"Upload or reopen a job"| B["Public FastAPI gateway"]
@@ -64,9 +103,61 @@ flowchart TD
     E --- F
 ```
 
-The worker records the upload before returning a job ID. A single consumer claims queued work and runs the model. During the forward pass, hooks capture intermediate activations for the feature maps. Grad-CAM then uses gradients for the target class to weight the activations at selected layers.
+The frontend calls the public gateway. The gateway forwards API requests and image reads over Railway's private network. The worker owns the queue and the artifacts, so it can keep processing after the browser closes.
 
-The viewer polls the API while the job is active and retrieves the saved images once it finishes. Queued work survives a restart, and the worker retries interrupted inference under the same ID.
+### Job lifecycle and recovery <a id="job-lifecycle"></a>
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant G as API gateway
+    participant W as Private worker
+    participant S as SQLite
+    B->>G: Submit image and model
+    G->>W: Forward upload
+    W->>S: Save input and queued job
+    W-->>G: Return job ID
+    G-->>B: Open viewer by ID
+    W->>S: Claim next job
+    loop During inference
+        W->>S: Record stage and progress
+        opt Viewer is open
+            B->>G: Request status by ID
+            G->>W: Read job record
+            W-->>G: Current progress
+            G-->>B: Update viewer
+        end
+    end
+    W->>S: Save completed result and artifact paths
+```
+
+The worker claims one queued task at a time. Progress follows actual operations, including each feature-map layer and each heatmap layer–class pair. Reopening a viewer reads the latest saved state. On restart, the worker can requeue interrupted work under its original job ID. After three interrupted attempts it marks the job failed. [Queue implementation](backend/app/jobs/store.py)
+
+### Inside the inference pipeline <a id="inference-pipeline"></a>
+
+```mermaid
+flowchart TD
+    A["Uploaded image"] --> B["Preprocess for the selected model"]
+    B --> C["Forward pass with layer hooks"]
+    C --> D["Rank ImageNet predictions"]
+    C --> E["Capture intermediate activations"]
+    E --> F["Rank channels and render feature maps"]
+    B --> G["Grad-CAM pass for selected classes and layers"]
+    D --> G
+    G --> H["Render class-specific heatmaps"]
+    D --> I["Job result"]
+    F --> I
+    H --> I
+```
+
+| Viewer output | How the worker produces it |
+| --- | --- |
+| Class probabilities | Applies softmax to the model output and ranks the ImageNet labels. |
+| Feature maps | Hooks capture intermediate activations. Within each recorded layer, the worker ranks channels by their mean activation across spatial positions and saves up to 32 as images. |
+| Grad-CAM overlays | The multi-layer Grad-CAM routine captures activations in one forward pass, then uses one backward pass per selected class to collect gradients across all target layers. It weights each layer’s activations with those gradients and overlays the resulting heatmap on the image. |
+| Second-model score | On request, the worker processes the saved input with a second model. It reports that model's top class and the score it assigns to the first model's top class. |
+
+[Inference pipeline](backend/app/jobs/pipeline.py) · [Multi-layer Grad-CAM](backend/app/inspect/gradcam.py) · [Second-model scoring](backend/app/jobs/comparison.py)
 
 ## 🚀 Getting Started <a id="getting-started"></a>
 

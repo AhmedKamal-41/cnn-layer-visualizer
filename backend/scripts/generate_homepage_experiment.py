@@ -68,8 +68,7 @@ def main():
             resized = Image.fromarray(cam.numpy()).resize(image.size, Image.Resampling.BILINEAR)
             colors = Image.fromarray(apply_colormap(np.asarray(resized)))
             if model_id == "resnet50" and variant == "original":
-                grid = Image.fromarray(apply_colormap(cam.numpy()))
-                grid.save(assets / "heatmap-grid.webp", lossless=True)
+                colors.save(assets / "heatmap.webp", lossless=True)
             filename = "overlay.webp" if (model_id, variant) == ("resnet50", "original") else f"{model_id}-{variant}.webp"
             Image.blend(image, colors, 0.45).save(assets / filename, lossless=True)
             measurements[variant] = {

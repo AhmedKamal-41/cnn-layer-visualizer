@@ -46,9 +46,9 @@ export default function GradCAMTimeline({ job }: GradCAMTimelineProps) {
       />
 
       {gradcam.warnings && gradcam.warnings.length > 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 dark:border-yellow-900/50 dark:bg-yellow-950/30">
-          <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-300 mb-1">Warnings:</p>
-          <ul className="list-inside list-disc space-y-1 text-sm text-yellow-700 dark:text-yellow-400">
+        <div className="rounded-lg border border-warn bg-warn-bg p-3">
+          <p className="text-sm font-semibold text-warn mb-1">Warnings:</p>
+          <ul className="list-inside list-disc space-y-1 text-sm text-warn">
             {gradcam.warnings.map((warning, idx) => (
               <li key={idx}>{warning}</li>
             ))}

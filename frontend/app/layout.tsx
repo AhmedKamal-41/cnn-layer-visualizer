@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Navbar from '@/components/Navbar'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -26,8 +27,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('convlens-appearance');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}` }} />
+      </head>
       <body className="antialiased">
+        <Navbar />
         {children}
       </body>
     </html>

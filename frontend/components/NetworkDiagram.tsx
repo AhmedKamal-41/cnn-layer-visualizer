@@ -223,7 +223,7 @@ export default function NetworkDiagram({
 
   return (
     <div className="w-full overflow-x-auto">
-      <div ref={containerRef} className="bg-gradient-to-b from-slate-50 to-white rounded-lg" style={{ minWidth: '1200px' }}>
+      <div ref={containerRef} className="bg-gradient-to-b from-canvas to-surface rounded-lg" style={{ minWidth: '1200px' }}>
       <svg
         viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
         preserveAspectRatio="xMidYMid meet"
@@ -239,8 +239,8 @@ export default function NetworkDiagram({
             </feMerge>
           </filter>
           <linearGradient id="bgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="rgb(var(--cv-canvas))" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="rgb(var(--cv-surface))" stopOpacity="0.1" />
           </linearGradient>
           <marker
             id="arrowhead"
@@ -251,7 +251,7 @@ export default function NetworkDiagram({
             orient="auto"
             markerUnits="strokeWidth"
           >
-            <path d="M0,0 L0,6 L9,3 z" fill="#d1d5db" />
+            <path d="M0,0 L0,6 L9,3 z" fill="rgb(var(--cv-outline))" />
           </marker>
         </defs>
 
@@ -266,10 +266,10 @@ export default function NetworkDiagram({
               width={layout.leftCard.width}
               height={layout.leftCard.height}
             >
-              <div className="border border-gray-200 rounded-lg shadow-sm bg-white p-4 h-full flex flex-col">
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">Input</h3>
+              <div className="border border-line rounded-lg shadow-sm bg-surface p-4 h-full flex flex-col">
+                <h3 className="text-sm font-semibold text-body mb-2">Input</h3>
                 {inputImageUrl ? (
-                  <div className="flex-1 rounded overflow-hidden bg-gray-50">
+                  <div className="flex-1 rounded overflow-hidden bg-canvas">
                     <img
                       src={getImageUrl(inputImageUrl)}
                       alt="Input image"
@@ -278,8 +278,8 @@ export default function NetworkDiagram({
                     />
                   </div>
                 ) : (
-                  <div className="flex-1 rounded border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
-                    <p className="text-xs text-gray-500 text-center px-2">Upload an image</p>
+                  <div className="flex-1 rounded border-2 border-dashed border-outline bg-canvas flex items-center justify-center">
+                    <p className="text-xs text-muted text-center px-2">Upload an image</p>
                   </div>
                 )}
               </div>
@@ -294,26 +294,26 @@ export default function NetworkDiagram({
               width={layout.rightCard.width}
               height={layout.rightCard.height}
             >
-              <div className="border border-gray-200 rounded-lg shadow-sm bg-white p-4 h-full flex flex-col">
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">Prediction</h3>
+              <div className="border border-line rounded-lg shadow-sm bg-surface p-4 h-full flex flex-col">
+                <h3 className="text-sm font-semibold text-body mb-2">Prediction</h3>
                 {predictionLabel && predictionProb !== undefined ? (
                   <div className="flex-1 flex flex-col justify-center">
                     {(() => {
                       const formatted = formatPrediction(predictionLabel, predictionProb, predictionLabel, labelMap || undefined)
                       return (
                         <>
-                          <div className="text-lg font-bold text-gray-900 truncate mb-1">{formatted.name}</div>
+                          <div className="text-lg font-bold text-ink truncate mb-1">{formatted.name}</div>
                           {formatted.raw !== formatted.name && (
-                            <div className="text-xs text-gray-500 mb-2">({formatted.raw})</div>
+                            <div className="text-xs text-muted mb-2">({formatted.raw})</div>
                           )}
-                          <div className="text-2xl font-bold text-blue-600">{formatted.pct}%</div>
+                          <div className="text-2xl font-bold text-accent">{formatted.pct}%</div>
                         </>
                       )
                     })()}
                   </div>
                 ) : (
                   <div className="flex-1 flex items-center justify-center">
-                    <p className="text-sm text-gray-500">Prediction pending</p>
+                    <p className="text-sm text-muted">Prediction pending</p>
                   </div>
                 )}
               </div>
@@ -325,7 +325,7 @@ export default function NetworkDiagram({
             <path
               key={idx}
               d={arrow.path}
-              stroke="#d1d5db"
+              stroke="rgb(var(--cv-outline))"
               strokeWidth="2"
               fill="none"
               opacity="0.8"
@@ -342,7 +342,7 @@ export default function NetworkDiagram({
                 y1={conn.y1}
                 x2={conn.x2}
                 y2={conn.y2}
-                stroke="#6b7280"
+                stroke="rgb(var(--cv-muted))"
                 strokeWidth="1"
                 opacity={conn.opacity}
               />
@@ -358,15 +358,15 @@ export default function NetworkDiagram({
             : ''
 
           // Node styling based on state
-          let nodeStroke = '#9ca3af'
+          let nodeStroke = 'rgb(var(--cv-outline))'
           let nodeStrokeWidth = 1.5
           let nodeFilter = ''
           if (isSelected) {
-            nodeStroke = '#3b82f6'
+            nodeStroke = 'rgb(var(--cv-accent))'
             nodeStrokeWidth = 2.5
             nodeFilter = 'url(#glow)'
           } else if (isHovered) {
-            nodeStroke = '#60a5fa'
+            nodeStroke = 'rgb(var(--cv-accent-line))'
             nodeStrokeWidth = 2
           }
 
@@ -385,7 +385,7 @@ export default function NetworkDiagram({
                   cx={node.x}
                   cy={node.y}
                   r={layout.nodeRadius}
-                  fill="white"
+                  fill="rgb(var(--cv-surface))"
                   stroke={nodeStroke}
                   strokeWidth={nodeStrokeWidth}
                   filter={nodeFilter}
@@ -398,7 +398,7 @@ export default function NetworkDiagram({
                 x={column.x}
                 y={layout.labelY}
                 textAnchor="middle"
-                fill="#374151"
+                fill="rgb(var(--cv-body))"
                 fontSize="12"
                 fontWeight={isSelected ? 'bold' : 'normal'}
                 style={{ userSelect: 'none', pointerEvents: 'none' }}
@@ -412,7 +412,7 @@ export default function NetworkDiagram({
                   x={column.x}
                   y={layout.labelY + 14}
                   textAnchor="middle"
-                  fill="#6b7280"
+                  fill="rgb(var(--cv-muted))"
                   fontSize="10"
                   style={{ userSelect: 'none', pointerEvents: 'none' }}
                 >

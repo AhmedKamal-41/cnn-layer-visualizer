@@ -31,7 +31,7 @@ export default function HeatmapOverlay({ job, selectedStage }: HeatmapOverlayPro
   // Don't render if no job, no input image, or no CAMs
   if (!job || job.status !== 'succeeded' || !inputImageUrl || cams.length === 0) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-gray-500">
+      <div className="w-full h-full flex items-center justify-center text-muted">
         <p>No CAM overlays available</p>
       </div>
     )
@@ -43,14 +43,14 @@ export default function HeatmapOverlay({ job, selectedStage }: HeatmapOverlayPro
       <div className="mb-4 space-y-4">
         {/* CAM Dropdown */}
         <div>
-          <label htmlFor="cam-select" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="cam-select" className="block text-sm font-medium text-body mb-2">
             Select CAM Overlay
           </label>
           <select
             id="cam-select"
             value={selectedCamIndex}
             onChange={(e) => setSelectedCamIndex(parseInt(e.target.value))}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            className="w-full px-3 py-2 border border-outline rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent text-sm"
           >
             {cams.map((cam: any, index: number) => (
               <option key={cam.class_id} value={index}>
@@ -62,7 +62,7 @@ export default function HeatmapOverlay({ job, selectedStage }: HeatmapOverlayPro
 
         {/* Opacity Slider */}
         <div>
-          <label htmlFor="opacity-slider" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="opacity-slider" className="block text-sm font-medium text-body mb-2">
             Overlay Opacity: {opacity}%
           </label>
           <input
@@ -72,13 +72,13 @@ export default function HeatmapOverlay({ job, selectedStage }: HeatmapOverlayPro
             max="100"
             value={opacity}
             onChange={(e) => setOpacity(parseInt(e.target.value))}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+            className="w-full h-2 bg-track rounded-lg appearance-none cursor-pointer"
           />
         </div>
       </div>
 
       {/* Image Container */}
-      <div className="flex-1 relative bg-gray-100 rounded-lg overflow-hidden">
+      <div className="flex-1 relative bg-inset rounded-lg overflow-hidden">
         {/* Input Image (Base Layer) */}
         <img
           src={inputImageUrl ? getImageUrl(inputImageUrl) : undefined}
@@ -113,10 +113,10 @@ export default function HeatmapOverlay({ job, selectedStage }: HeatmapOverlayPro
           {(() => {
             const formatted = formatPrediction(selectedCam.class_name, selectedCam.prob, selectedCam.class_name, labelMap || undefined)
             return (
-              <p className="text-sm font-medium text-gray-700">
+              <p className="text-sm font-medium text-body">
                 Evidence for: <span className="font-semibold">{formatted.name}</span>
                 {formatted.raw !== formatted.name && (
-                  <span className="text-xs text-gray-500 ml-1">({formatted.raw})</span>
+                  <span className="text-xs text-muted ml-1">({formatted.raw})</span>
                 )}{' '}
                 (<span className="font-semibold">{formatted.pct}%</span>)
               </p>

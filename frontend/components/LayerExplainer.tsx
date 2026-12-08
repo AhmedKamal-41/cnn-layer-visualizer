@@ -39,10 +39,10 @@ export default function LayerExplainer({ layerName, layerStage }: LayerExplainer
 
   return (
     <div className="mb-6">
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">
+      <h1 className="text-3xl font-bold text-ink mb-2">
         Layer: {layerName || layerStage || 'Select a layer'}
       </h1>
-      <p className="text-gray-600 text-lg">{getSubtitle()}</p>
+      <p className="text-muted text-lg">{getSubtitle()}</p>
     </div>
   )
 }

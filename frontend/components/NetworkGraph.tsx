@@ -66,8 +66,8 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
     return (
       <div className={compact ? 'p-2' : 'p-4'}>
         <h2 className={compact ? 'text-sm font-semibold mb-2' : 'text-lg font-semibold mb-4'}>Network Architecture</h2>
-        <div className={`bg-gray-100 rounded-lg ${compact ? 'p-4 min-h-[60px]' : 'p-8 min-h-[120px]'} flex items-center justify-center`}>
-          <p className={`text-gray-500 ${compact ? 'text-xs' : ''}`}>Network graph will be displayed when job completes</p>
+        <div className={`bg-inset rounded-lg ${compact ? 'p-4 min-h-[60px]' : 'p-8 min-h-[120px]'} flex items-center justify-center`}>
+          <p className={`text-muted ${compact ? 'text-xs' : ''}`}>Network graph will be displayed when job completes</p>
         </div>
       </div>
     )
@@ -76,20 +76,20 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
   return (
     <div className={`${compact ? 'p-2' : 'p-4'} relative`}>
       <h2 className={compact ? 'text-sm font-semibold mb-2' : 'text-lg font-semibold mb-4'}>Network Architecture</h2>
-      <div className={`bg-gray-50 rounded-lg ${compact ? 'p-3' : 'p-6'} overflow-x-auto`}>
+      <div className={`bg-canvas rounded-lg ${compact ? 'p-3' : 'p-6'} overflow-x-auto`}>
         <div className={`flex items-center ${compact ? 'gap-2' : 'gap-4'} min-w-max`} onMouseLeave={handleMouseLeave}>
           {/* Input node */}
           <div className="flex items-center">
             <div
               className={`
                 relative ${compact ? 'px-2 py-1' : 'px-4 py-2'} rounded-lg border-2 transition-all
-                bg-gray-100 text-gray-700 border-gray-300
+                bg-inset text-body border-outline
               `}
             >
               <div className={`${compact ? 'text-xs' : 'text-sm'} font-semibold whitespace-nowrap`}>Input</div>
               {!compact && (
                 <div className="text-xs opacity-75 mt-0.5 text-center">
-                  <svg className="w-8 h-8 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-8 h-8 mx-auto text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 </div>
@@ -99,7 +99,7 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
 
           {/* Connector after Input */}
           <div className="flex items-center mx-2">
-            <div className="w-8 h-0.5 bg-gray-400"></div>
+            <div className="w-8 h-0.5 bg-outline"></div>
             <div className="w-0 h-0 border-t-4 border-b-4 border-l-4 border-transparent border-l-gray-400"></div>
           </div>
 
@@ -116,10 +116,10 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
                   className={`
                     relative ${compact ? 'px-2 py-1' : 'px-4 py-2'} rounded-lg border-2 transition-all cursor-pointer
                     ${isSelected
-                      ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105'
+                      ? 'bg-action text-white border-accent shadow-lg scale-105'
                       : isHovered
-                      ? 'bg-blue-100 text-blue-900 border-blue-300 shadow-md scale-105'
-                      : 'bg-white text-gray-800 border-gray-300 hover:border-blue-400 hover:shadow-sm'
+                      ? 'bg-tint text-accent border-accent-line shadow-md scale-105'
+                      : 'bg-surface text-ink border-outline hover:border-accent-line hover:shadow-sm'
                     }
                   `}
                   onClick={() => handleNodeClick(layer.name)}
@@ -136,7 +136,7 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
                 {/* Connector line (except after last layer) */}
                 {index < layers.length - 1 && (
                   <div className="flex items-center mx-2">
-                    <div className="w-8 h-0.5 bg-gray-400"></div>
+                    <div className="w-8 h-0.5 bg-outline"></div>
                     <div className="w-0 h-0 border-t-4 border-b-4 border-l-4 border-transparent border-l-gray-400"></div>
                   </div>
                 )}
@@ -147,7 +147,7 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
           {/* Connector line before Prediction node */}
           {layers.length > 0 && (
             <div className="flex items-center mx-2">
-              <div className="w-8 h-0.5 bg-gray-400"></div>
+              <div className="w-8 h-0.5 bg-outline"></div>
               <div className="w-0 h-0 border-t-4 border-b-4 border-l-4 border-transparent border-l-gray-400"></div>
             </div>
           )}
@@ -158,8 +158,8 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
               className={`
                 relative ${compact ? 'px-2 py-1' : 'px-4 py-2'} rounded-lg border-2 transition-all cursor-pointer
                 ${hoveredLayer === 'Prediction'
-                  ? 'bg-green-100 text-green-900 border-green-300 shadow-md scale-105'
-                  : 'bg-white text-gray-800 border-gray-300 hover:border-green-400 hover:shadow-sm'
+                  ? 'bg-positive-bg text-positive border-positive shadow-md scale-105'
+                  : 'bg-surface text-ink border-outline hover:border-positive hover:shadow-sm'
                 }
               `}
               onClick={() => handleNodeClick(null)} // Prediction doesn't map to a stage
@@ -178,14 +178,14 @@ export default function NetworkGraph({ job, selectedStage, onStageSelect, compac
       {/* Tooltip */}
       {hoveredLayer && tooltipPosition && (
         <div
-          className="fixed z-50 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg shadow-lg pointer-events-none"
+          className="fixed z-50 px-3 py-2 bg-action text-white text-sm rounded-lg shadow-lg pointer-events-none"
           style={{
             left: `${tooltipPosition.x + 10}px`,
             top: `${tooltipPosition.y - 40}px`,
           }}
         >
           {getTooltipText(hoveredLayer)}
-          <div className="absolute -top-1 left-4 w-2 h-2 bg-gray-900 transform rotate-45"></div>
+          <div className="absolute -top-1 left-4 w-2 h-2 bg-action transform rotate-45"></div>
         </div>
       )}
     </div>

@@ -7,10 +7,10 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-20">
       <div className="mb-10">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-3 text-sm text-muted">
           Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
               github.com/AhmedKamal-41/cnn-layer-visualizer
             </a>
             . If you prefer full control, you can self-host the entire stack with one
-            <code className="mx-1 rounded bg-zinc-100 px-1 py-0.5 text-sm dark:bg-zinc-800">docker compose up</code>
+            <code className="mx-1 rounded bg-inset px-1 py-0.5 text-sm">docker compose up</code>
             command.
           </p>
         </Section>
@@ -93,8 +93,8 @@ export default function PrivacyPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">{title}</h2>
-      <div className="mt-3 leading-relaxed text-zinc-700 dark:text-zinc-300">{children}</div>
+      <h2 className="text-xl font-semibold text-ink">{title}</h2>
+      <div className="mt-3 leading-relaxed text-body">{children}</div>
     </section>
   );
 }

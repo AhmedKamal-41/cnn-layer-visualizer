@@ -67,8 +67,8 @@ export default function UploadDropzone({ onFileSelect, selectedFile }: UploadDro
           className={`
             border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors
             ${isDragging 
-              ? 'border-blue-500 bg-blue-50' 
-              : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+              ? 'border-accent bg-tint'
+              : 'border-outline hover:border-outline hover:bg-canvas'
             }
           `}
         >
@@ -80,7 +80,7 @@ export default function UploadDropzone({ onFileSelect, selectedFile }: UploadDro
             className="hidden"
           />
           <svg
-            className="mx-auto h-12 w-12 text-gray-400"
+            className="mx-auto h-12 w-12 text-muted"
             stroke="currentColor"
             fill="none"
             viewBox="0 0 48 48"
@@ -94,16 +94,16 @@ export default function UploadDropzone({ onFileSelect, selectedFile }: UploadDro
             />
           </svg>
           <div className="mt-4">
-            <p className="text-sm font-medium text-gray-700">
+            <p className="text-sm font-medium text-body">
               Click to upload or drag and drop
             </p>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-muted mt-1">
               PNG, JPG, GIF up to 10MB
             </p>
           </div>
         </div>
       ) : (
-        <div className="border-2 border-gray-300 rounded-lg p-4 bg-gray-50">
+        <div className="border-2 border-outline rounded-lg p-4 bg-canvas">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="flex-shrink-0">
@@ -116,17 +116,17 @@ export default function UploadDropzone({ onFileSelect, selectedFile }: UploadDro
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
+                <p className="text-sm font-medium text-ink truncate">
                   {selectedFile.name}
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted">
                   {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                 </p>
               </div>
             </div>
             <button
               onClick={handleRemove}
-              className="ml-4 text-red-600 hover:text-red-700 text-sm font-medium"
+              className="ml-4 text-danger hover:text-danger text-sm font-medium"
             >
               Remove
             </button>

@@ -44,10 +44,10 @@ const TIERS: Tier[] = [
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <div className="text-[10px] uppercase tracking-wider text-muted">
         {label}
       </div>
-      <div className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
+      <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
         {value}
       </div>
     </div>
@@ -60,13 +60,13 @@ export default function TierCards() {
       {TIERS.map((tier) => (
         <div
           key={tier.label}
-          className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+          className="rounded-xl border border-line bg-surface p-5 transition-colors hover:border-outline"
         >
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="text-base">
               {tier.icon}
             </span>
-            <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <span className="text-xs font-medium uppercase tracking-wider text-muted">
               {tier.label}
             </span>
           </div>
@@ -76,14 +76,14 @@ export default function TierCards() {
               style={{ backgroundColor: FAMILY_COLORS[tier.model.family] }}
               aria-hidden="true"
             />
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            <h3 className="text-base font-semibold text-ink">
               {tier.model.name}
             </h3>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">
             {tier.description}
           </p>
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
             <Stat label="Accuracy" value={`${tier.model.accuracy.toFixed(1)}%`} />
             <Stat label="Speed" value={`${tier.model.latencyMs}ms`} />
             <Stat label="Size" value={`${tier.model.paramsM.toFixed(1)}M`} />

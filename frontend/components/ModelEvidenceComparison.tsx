@@ -23,13 +23,13 @@ export default function ModelEvidenceComparison({ initialVariant = 'original' }:
   const topB = mobilenet_v2.variants[variant].topClass
 
   return (
-    <section aria-label="Compare model evidence" className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-slate-900 sm:p-6">
+    <section aria-label="Compare model evidence" className="mt-6 rounded-2xl border border-accent-line bg-tint/60 p-4 text-ink sm:p-6">
       <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Do both models see a tabby?</h2>
-      <p className="mt-1 text-sm text-slate-700">Switch the input to compare each model’s “{data.targetClass}” score with its own original score.</p>
+      <p className="mt-1 text-sm text-body">Switch the input to compare each model’s “{data.targetClass}” score with its own original score.</p>
       <div role="group" aria-label="Comparison input" className="my-4 flex flex-wrap gap-1.5">
         {variants.map(v => (
           <button type="button" key={v} aria-pressed={variant === v} onClick={() => setVariant(v)}
-            className={'rounded-lg border px-3 py-2 text-sm font-semibold ' + (variant === v ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-500')}>
+            className={'rounded-lg border px-3 py-2 text-sm font-semibold ' + (variant === v ? 'border-accent bg-action-hover text-white' : 'border-outline bg-surface text-body hover:border-accent')}>
             {labels[v]}
           </button>
         ))}
@@ -39,7 +39,7 @@ export default function ModelEvidenceComparison({ initialVariant = 'original' }:
           const result = model.variants[variant]
           const change = 100 * (result.score - model.variants.original.score)
           return (
-            <figure key={model.name} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-4">
+            <figure key={model.name} className="min-w-0 rounded-xl border border-line bg-surface p-2.5 sm:p-4">
               <figcaption className="mb-2 font-bold">{model.name}</figcaption>
               <div className="relative mx-auto max-w-60">
                 <Image unoptimized width={data.imageSize} height={data.imageSize}
@@ -52,10 +52,10 @@ export default function ModelEvidenceComparison({ initialVariant = 'original' }:
                 }} />}
               </div>
               <dl className="mt-3 text-sm">
-                <dt className="text-slate-600">Tabby score</dt>
+                <dt className="text-muted">Tabby score</dt>
                 <dd className="text-2xl font-bold tabular-nums">{(result.score * 100).toFixed(1)}%</dd>
-                <dd className="text-xs text-slate-600 sm:text-sm">{variant === 'original' ? 'Baseline' : formatChange(change) + ' vs. original'}</dd>
-                <dt className="mt-2 text-slate-600">Top prediction</dt>
+                <dd className="text-xs text-muted sm:text-sm">{variant === 'original' ? 'Baseline' : formatChange(change) + ' vs. original'}</dd>
+                <dt className="mt-2 text-muted">Top prediction</dt>
                 <dd className="font-semibold">{result.topClass}</dd>
               </dl>
             </figure>
@@ -63,8 +63,8 @@ export default function ModelEvidenceComparison({ initialVariant = 'original' }:
         })}
       </div>
       <p aria-live="polite" className="mt-4 font-semibold">{topA === topB ? 'Both models now predict “' + topA + '.”' : resnet50.name + ' predicts “' + topA + '” and ' + mobilenet_v2.name + ' predicts “' + topB + '.”'}</p>
-      <button type="button" aria-pressed={showMaps} onClick={() => setShowMaps(!showMaps)} className="my-2 py-1 text-sm font-semibold text-indigo-700 underline underline-offset-4">{showMaps ? 'View inputs without heatmaps' : 'Show Grad-CAM heatmaps'}</button>
-      <p className="text-xs leading-relaxed text-slate-600">Both maps explain “tabby,” even when another class ranks first. Warmer regions are stronger within each map. Each map has its own intensity scale.</p>
+      <button type="button" aria-pressed={showMaps} onClick={() => setShowMaps(!showMaps)} className="my-2 py-1 text-sm font-semibold text-accent underline underline-offset-4">{showMaps ? 'View inputs without heatmaps' : 'Show Grad-CAM heatmaps'}</button>
+      <p className="text-xs leading-relaxed text-muted">Both maps explain “tabby,” even when another class ranks first. Warmer regions are stronger within each map. Each map has its own intensity scale.</p>
     </section>
   )
 }

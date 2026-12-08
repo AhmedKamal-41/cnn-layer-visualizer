@@ -1,28 +1,16 @@
-'use client'
-
 import Link from 'next/link'
 
-interface NavbarProps {
-  onScrollToFeatures: () => void
-  onScrollToModels: () => void
-  onScrollToGetStarted: () => void
-  onScrollToHowItWorks: () => void
-}
+import ThemeSelect from './ThemeSelect'
 
-export default function Navbar({
-  onScrollToFeatures,
-  onScrollToModels,
-  onScrollToGetStarted,
-  onScrollToHowItWorks,
-}: NavbarProps) {
+export default function Navbar() {
   return (
-    <nav className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-gray-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="sticky top-0 z-50 backdrop-blur-md bg-surface/95 border-b border-line">
+      <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <button
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            <Link
+              href="/"
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               {/* Custom Logo SVG: Lens + Convolution Grid */}
@@ -32,64 +20,60 @@ export default function Navbar({
                 viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="flex-shrink-0"
+                className="h-6 w-6 flex-shrink-0 min-[360px]:h-8 min-[360px]:w-8"
               >
                 {/* Outer lens ring */}
-                <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2" className="text-indigo-600" fill="none" />
+                <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2" className="text-accent" fill="none" />
                 {/* Inner lens circle */}
-                <circle cx="16" cy="16" r="8" stroke="currentColor" strokeWidth="1.5" className="text-violet-600" fill="none" />
+                <circle cx="16" cy="16" r="8" stroke="currentColor" strokeWidth="1.5" className="text-accent" fill="none" />
                 {/* Convolution grid dots (3x3 pattern in center) */}
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="16" cy="12" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="20" cy="12" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="12" cy="16" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="16" cy="16" r="1.5" fill="currentColor" className="text-violet-600" />
-                <circle cx="20" cy="16" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="12" cy="20" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="16" cy="20" r="1.5" fill="currentColor" className="text-indigo-600" />
-                <circle cx="20" cy="20" r="1.5" fill="currentColor" className="text-indigo-600" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="16" cy="12" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="20" cy="12" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="12" cy="16" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="16" cy="16" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="20" cy="16" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="12" cy="20" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="16" cy="20" r="1.5" fill="currentColor" className="text-accent" />
+                <circle cx="20" cy="20" r="1.5" fill="currentColor" className="text-accent" />
               </svg>
-              <span className="text-xl font-bold text-gray-900">convLens</span>
-            </button>
+              <span className="text-xl font-bold text-ink">convLens</span>
+            </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <button
-              onClick={onScrollToFeatures}
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+          <div className="ml-auto mr-4 hidden items-center gap-4 lg:flex xl:gap-7">
+            <Link href="/#features"
+              className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
               Features
-            </button>
-            <button
-              onClick={onScrollToModels}
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+            </Link>
+            <Link href="/#get-started"
+              className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
               Models
-            </button>
+            </Link>
             <Link
               href="/models"
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+              className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
               Compare Models
             </Link>
-            <button
-              onClick={onScrollToGetStarted}
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+            <Link href="/#get-started"
+              className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
               Get Started
-            </button>
-            <button
-              onClick={onScrollToHowItWorks}
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+            </Link>
+            <Link href="/#how-it-works"
+              className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
               How it works
-            </button>
+            </Link>
             <a
               href="https://github.com/AhmedKamal-41/cnn-layer-visualizer"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-body transition-colors hover:bg-canvas"
               aria-label="View source on GitHub"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
@@ -97,19 +81,13 @@ export default function Navbar({
               </svg>
               GitHub
             </a>
-            <Link
-              href="/#experiment"
-              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-medium rounded-lg hover:from-indigo-700 hover:to-violet-700 hover:shadow-lg hover:shadow-violet-400/50 transition-all duration-200"
-            >
-              Try Demo
-            </Link>
           </div>
 
-          {/* Mobile menu button */}
-          <div className="md:hidden">
+          <div className="flex items-center gap-2">
+            <ThemeSelect />
             <Link
               href="/#experiment"
-              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-medium rounded-lg hover:from-indigo-700 hover:to-violet-700 transition-all duration-200"
+              className="whitespace-nowrap px-2 py-2 min-[360px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"
             >
               Try Demo
             </Link>

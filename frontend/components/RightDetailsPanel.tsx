@@ -17,7 +17,7 @@ export default function RightDetailsPanel({ job, selectedStage }: RightDetailsPa
   }
 
   return (
-    <div className="w-80 border-l bg-surface overflow-y-auto">
+    <div className="min-w-0 border-t bg-surface lg:border-l lg:border-t-0">
       <div className="p-6 space-y-6">
         {/* Predictions Section */}
         <div>
@@ -106,7 +106,11 @@ export default function RightDetailsPanel({ job, selectedStage }: RightDetailsPa
           <div className="space-y-2 text-sm">
             <div>
               <span className="font-medium text-body">Model:</span>{' '}
-              <span className="text-muted">{job.model_id}</span>
+              <span className="text-muted">{jobData.model?.display_name || job.model_id}</span>
+            </div>
+            <div>
+              <span className="font-medium text-body">Job ID</span>
+              <code className="mt-1 block break-all text-xs text-muted">{job.job_id}</code>
             </div>
             {jobData.created_at && (
               <div>

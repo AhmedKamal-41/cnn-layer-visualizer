@@ -1,6 +1,6 @@
 """Job models for job records and status."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
@@ -115,6 +115,10 @@ class JobResultResponse(BaseModel):
     """Job result response schema for SUCCEEDED jobs."""
     job_id: str
     status: JobStatus = Field(default=JobStatus.SUCCEEDED, description="Job status (always 'succeeded' for this response type)")
+    stage: str = "complete"
+    progress: int = 100
+    created_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
     model: ModelInfo
     input: InputInfo
     prediction: PredictionInfo
@@ -129,8 +133,10 @@ class JobRecord(BaseModel):
 
     job_id: str = Field(..., description="Unique job identifier (UUID)")
     model_id: str = Field(..., description="Model identifier from registry")
-    created_at: datetime = Field(default_factory=datetime.now, description="Job creation timestamp")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Job creation timestamp")
     status: JobStatus = Field(..., description="Current job status")
+    stage: str = "queued"
+    expires_at: Optional[datetime] = None
     progress: int = Field(default=0, ge=0, le=100, description="Job progress percentage (0-100)")
     message: Optional[str] = Field(default=None, description="Optional status message")
     result: Optional[JobResult] = Field(default=None, description="Job result data (null until completion)")

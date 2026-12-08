@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { getJobStatus, JobResponse, getImageUrl } from '@/lib/api'
+import { useParams } from 'next/navigation'
+import { getJobStatus, JobResponse, JobUnavailableError, getImageUrl } from '@/lib/api'
+import { markJobFinished, forgetJob } from '@/lib/recent-jobs'
+import JobProgress from '@/components/viewer/JobProgress'
 import NetworkDiagram from '@/components/NetworkDiagram'
 import LayerPicker from '@/components/LayerPicker'
 import LayerExplainer from '@/components/LayerExplainer'
@@ -14,14 +16,17 @@ import ComparePrediction from '@/components/viewer/ComparePrediction'
 import MethodCitations from '@/components/viewer/MethodCitations'
 
 export default function ViewerPage() {
-  const params = useParams()
-  const router = useRouter()
-  const jobId = params?.jobId as string
+  const params = useParams<{ jobId: string }>()
+  return <JobViewer key={params.jobId} jobId={params.jobId} />
+}
 
+function JobViewer({ jobId }: { jobId: string }) {
   const [job, setJob] = useState<JobResponse | null>(null)
   const [selectedStage, setSelectedStage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [layersOpen, setLayersOpen] = useState(false)
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null)
   
   // Cleanup interval on unmount
@@ -33,74 +38,67 @@ export default function ViewerPage() {
     }
   }, [])
 
-  // Fetch job status
   useEffect(() => {
-    if (!jobId) return
+    let stopped = false
+    let failures = 0
+    let timer: ReturnType<typeof setTimeout>
+    let request: AbortController | null = null
 
-    const fetchJob = async () => {
+    async function refresh() {
+      if (stopped || request || document.visibilityState === 'hidden') return
+      clearTimeout(timer)
+      const controller = new AbortController()
+      request = controller
+      const timeout = setTimeout(() => controller.abort(), 15000)
       try {
-        const jobData = await getJobStatus(jobId)
-        setJob(jobData)
-
-      } catch (err) {
-        console.error('Failed to fetch job:', err)
-        setError(err instanceof Error ? err.message : 'Failed to load job')
+        const latest = await getJobStatus(jobId, controller.signal)
+        if (stopped) return
+        setJob(latest)
+        setReconnecting(false)
+        failures = 0
+        if (latest.status === 'succeeded' || latest.status === 'failed') {
+          stopped = true
+          markJobFinished(jobId, latest.expires_at)
+          return
+        }
+      } catch (error) {
+        if (stopped) return
+        if (error instanceof JobUnavailableError) {
+          stopped = true
+          setUnavailable(true)
+          forgetJob(jobId)
+          return
+        }
+        setReconnecting(true)
+        failures += 1
+      } finally {
+        clearTimeout(timeout)
+        request = null
       }
+      if (!stopped) timer = setTimeout(refresh, Math.min(1500 * 2 ** failures, 15000))
     }
 
-    fetchJob()
+    refresh()
+    window.addEventListener('online', refresh)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      request?.abort()
+      window.removeEventListener('online', refresh)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [jobId])
 
-    // Poll job status if job is queued or running
-    const interval = setInterval(() => {
-      if (job?.status === 'queued' || job?.status === 'running') {
-        fetchJob()
-      } else {
-        clearInterval(interval)
-      }
-    }, 2000) // Poll every 2 seconds
-
-    return () => clearInterval(interval)
-  }, [jobId, job?.status, selectedStage])
-
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-canvas">
-
-        <div className="container mx-auto px-4 py-8">
-          <div className="bg-danger-bg border border-danger rounded-lg p-6">
-            <h1 className="text-2xl font-bold text-danger mb-2">Error</h1>
-            <p className="text-danger">{error}</p>
-            <button
-              onClick={() => router.push('/')}
-              className="mt-4 px-4 py-2 bg-action text-white rounded-lg hover:bg-action-hover"
-            >
-              Go Back Home
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!job) {
-    return (
-      <div className="min-h-screen bg-canvas">
-
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center justify-center h-64">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-              <p className="text-muted">Loading job...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
+  if (unavailable || !job || job.status !== 'succeeded') {
+    return <JobProgress jobId={jobId} job={job} unavailable={unavailable} reconnecting={reconnecting} />
   }
 
   const jobData = job as any
-  const layers = job.status === 'succeeded' ? (jobData.layers || []) : []
+  const layers = jobData.layers || []
+  const topPrediction = jobData.prediction?.topk?.[0]
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -108,38 +106,38 @@ export default function ViewerPage() {
       <ErrorBoundary>
         <>
           {/* Top Section - Network Diagram */}
-          {job.status === 'succeeded' && (
-            <div className="bg-surface border-b">
-              {(() => {
-                const jobData = job as any
-                const layers = jobData.layers || []
-                const topPrediction = jobData.prediction?.topk?.[0]
-                const inputImageUrl = jobData.input?.image_url
-                
-                return (
-                  <NetworkDiagram
-                    layers={layers}
-                    selectedStage={selectedStage}
-                    onLayerSelect={setSelectedStage}
-                    inputImageUrl={inputImageUrl ? getImageUrl(inputImageUrl) : undefined}
-                    predictionLabel={topPrediction?.class_name}
-                    predictionProb={topPrediction?.prob}
-                  />
-                )
-              })()}
-            </div>
-          )}
+          <div className="bg-surface border-b">
+            <NetworkDiagram
+              layers={layers}
+              selectedStage={selectedStage}
+              onLayerSelect={setSelectedStage}
+              inputImageUrl={jobData.input?.image_url ? getImageUrl(jobData.input.image_url) : undefined}
+              predictionLabel={topPrediction?.class_name}
+              predictionProb={topPrediction?.prob}
+            />
+          </div>
 
-          {job.status === 'succeeded' && jobData.prediction?.topk?.[0] && (
-            <ComparePrediction key={job.job_id} jobId={job.job_id} model={jobData.model} target={jobData.prediction.topk[0]} />
+          {topPrediction && (
+            <ComparePrediction key={job.job_id} jobId={job.job_id} model={jobData.model} target={topPrediction} />
           )}
 
           {/* Main Content */}
-          <div className="flex-1 flex overflow-hidden">
+          <div className="grid min-w-0 flex-1 grid-cols-1 content-start lg:grid-cols-[14rem_minmax(0,1fr)_16rem] xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
             {/* Left Sidebar - Layers */}
-            <div className="w-64 border-r bg-surface overflow-y-auto flex flex-col">
-              {job.status === 'succeeded' && layers.length > 0 && (
+            <aside className="min-w-0 border-b bg-surface lg:border-b-0 lg:border-r">
+              {layers.length > 0 && (
                 <>
+                  <button
+                    type="button"
+                    aria-controls="viewer-layer-picker"
+                    aria-expanded={layersOpen}
+                    onClick={() => setLayersOpen(open => !open)}
+                    className="flex w-full items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-accent lg:hidden"
+                  >
+                    {layersOpen ? 'Hide layers' : 'Choose a layer'}
+                    <span className="truncate text-muted">{selectedStage}</span>
+                  </button>
+                  <div id="viewer-layer-picker" className={layersOpen ? 'block' : 'hidden lg:block'}>
                   {/* Play Button */}
                   <div className="p-4 border-b">
                     <button
@@ -209,27 +207,20 @@ export default function ViewerPage() {
                     <LayerPicker
                       layers={layers}
                       selectedStage={selectedStage}
-                      onStageSelect={setSelectedStage}
+                      onStageSelect={stage => {
+                        setSelectedStage(stage)
+                        setLayersOpen(false)
+                      }}
                     />
+                  </div>
                   </div>
                 </>
               )}
-
-              {/* Loading State */}
-              {job.status !== 'succeeded' && (
-                <div className="p-4">
-                  <div className="text-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent mx-auto mb-4"></div>
-                    <p className="text-sm text-muted">Loading layers...</p>
-                  </div>
-                </div>
-              )}
-            </div>
+            </aside>
 
             {/* Main Visualization Area */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-surface">
-              {job.status === 'succeeded' ? (
-                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="min-w-0 bg-surface">
+              <div className="space-y-6 p-4 sm:p-6">
                   {/* If layer is selected, show layer details first */}
                   {selectedStage ? (
                     <>
@@ -285,23 +276,10 @@ export default function ViewerPage() {
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="flex-1 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-                    <p className="text-muted">{job.message || 'Processing...'}</p>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Right Sidebar - Details */}
-            {job.status === 'succeeded' && (
-              <RightDetailsPanel
-                job={job}
-                selectedStage={selectedStage}
-              />
-            )}
+            <RightDetailsPanel job={job} selectedStage={selectedStage} />
           </div>
         </>
       </ErrorBoundary>

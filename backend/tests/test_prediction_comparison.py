@@ -1,55 +1,40 @@
-import time
-
-from app.jobs.models import JobRecord, JobResult, JobStatus, PredictionClass
-from app.jobs.service import JobService
+from app.jobs.models import PredictionClass
 
 
-def test_comparison_reuses_first_result_and_deduplicates_cached_alias():
-    service = JobService()
-    result = JobResult(prediction={"topk": [{"class_id": 281}]}, assets_manifest={"input_job_id": "source"})
-    source = JobRecord(job_id="source", model_id="resnet50", status=JobStatus.SUCCEEDED, result=result)
-    alias = source.model_copy(update={"job_id": "alias"})
-    assert service.comparison_for(source, start=False) is None
+def test_uploaded_comparison_reuses_results_and_retries(
+    client, worker_service, sample_image_bytes, saved_inference, monkeypatch
+):
+    uri = "/api/v1/jobs"
+    upload = {"image": ("photo.png", sample_image_bytes, "image/png")}
+    fields = {"model_id": "mobilenet_v2"}
+    source = client.post(uri, files=upload, data=fields).json()["job_id"]
+    compare = f"{uri}/{source}/comparison"
+    assert client.post(compare).status_code == 409
+    worker_service.run_one()
+    assert client.get(compare).status_code == 404
+    assert client.post(f"{uri}/missing/comparison").status_code == 404
+    duplicate = client.post(uri, files=upload, data=fields).json()["job_id"]
+    alias = f"{uri}/{duplicate}/comparison"
 
-    comparison = service.comparison_for(source, start=True)
-    assert comparison.model_id == "mobilenet_v2"
-    assert service.comparison_for(alias, start=True) is comparison
-    assert service._job_queue.qsize() == 1
-    task = service._job_queue.get_nowait()
-    assert task.input_path.parts[-2:] == ("source", "input.png")
-    assert task.result.target_id == 281
-
-
-def test_uploaded_comparison_retries_and_keeps_target_when_other_model_disagrees(client, monkeypatch):
-    from app.jobs.service import job_service
-
-    calls = []
+    targets = []
 
     def measure(task):
-        calls.append(task.result.target_id)
-        if len(calls) == 1:
+        assert task.input_path.read_bytes() == sample_image_bytes
+        targets.append(task.result.target_id)
+        if len(targets) == 1:
             raise OSError("read interrupted")
         return 0.14, PredictionClass(class_id=282, class_name="tiger cat", prob=0.23)
 
-    monkeypatch.setattr("app.jobs.service.measure_prediction", measure)
-    job_service._jobs["ready"] = JobRecord(
-        job_id="ready", model_id="mobilenet_v2", status=JobStatus.SUCCEEDED,
-        result=JobResult(prediction={"topk": [{"class_id": 281}]}),
-    )
-    uri = "/api/v1/jobs/ready/comparison"
-    assert client.get(uri).status_code == 404
-    assert client.post("/api/v1/jobs/missing/comparison").status_code == 404
+    monkeypatch.setattr("app.jobs.durable.measure_prediction", measure)
+    for expected in ["failed", "succeeded"]:
+        assert client.post(compare).json()["status"] == "queued"
+        assert client.post(alias).json()["status"] == "queued"
+        worker_service.run_one()
+        outcome = client.get(alias).json()
+        assert outcome["status"] == expected
 
-    for expected_status in ["failed", "succeeded"]:
-        assert client.post(uri).status_code == 200
-        for _ in range(100):
-            response = client.get(uri).json()
-            if response["status"] == expected_status:
-                break
-            time.sleep(0.01)
-        assert response["status"] == expected_status
-    assert response["model_id"] == "resnet50"
-    assert response["target_score"] == 0.14
-    assert response["top_prediction"]["class_id"] == 282
-    assert client.post(uri).json() == response
-    assert calls == [281, 281]
+    assert outcome["model_id"] == "resnet50"
+    assert outcome["target_score"] == 0.14
+    assert outcome["top_prediction"]["class_id"] == 282
+    assert client.post(compare).json() == outcome
+    assert targets == [281, 281]

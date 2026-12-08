@@ -3,6 +3,7 @@
 import json
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -133,9 +134,9 @@ def generate_gradcam(
 
     # Register hooks
     forward_handle = target_module.register_forward_hook(forward_hook)
-    backward_handle = target_module.register_full_backward_hook(backward_hook)
-
+    backward_handle = None
     try:
+        backward_handle = target_module.register_full_backward_hook(backward_hook)
         # Forward pass
         model.eval()
         output = model(input_tensor)
@@ -237,7 +238,8 @@ def generate_gradcam(
     finally:
         # Clean up hooks and gradients
         forward_handle.remove()
-        backward_handle.remove()
+        if backward_handle is not None:
+            backward_handle.remove()
         model.zero_grad()
 
         # Detach and clear computation graph
@@ -281,9 +283,9 @@ def _compute_cam_for_class(
 
     # Register hooks
     forward_handle = target_module.register_forward_hook(forward_hook)
-    backward_handle = target_module.register_full_backward_hook(backward_hook)
-
+    backward_handle = None
     try:
+        backward_handle = target_module.register_full_backward_hook(backward_hook)
         # Forward pass
         output = model(input_tensor)
 
@@ -297,7 +299,8 @@ def _compute_cam_for_class(
         return activations, gradients
     finally:
         forward_handle.remove()
-        backward_handle.remove()
+        if backward_handle is not None:
+            backward_handle.remove()
         model.zero_grad()
 
 
@@ -517,6 +520,7 @@ def generate_gradcam_multilayer(
     storage_dir: Path,
     top_k: int = 1,
     alpha: float = 0.45,
+    on_layer_done: Callable[[int, int, str, str], None] | None = None,
 ) -> Dict[str, Any]:
     """
     Generate Grad-CAM visualizations for top-K predicted classes across multiple layers.
@@ -580,11 +584,11 @@ def generate_gradcam_multilayer(
 
     # Register hooks for all layers
     handles = []
-    for layer_name, module in layer_modules.items():
-        handles.append(module.register_forward_hook(make_forward_hook(layer_name)))
-        handles.append(module.register_full_backward_hook(make_backward_hook(layer_name)))
-
     try:
+        for layer_name, module in layer_modules.items():
+            handles.append(module.register_forward_hook(make_forward_hook(layer_name)))
+            handles.append(module.register_full_backward_hook(make_backward_hook(layer_name)))
+
         # ONE forward pass to get predictions and capture activations for all layers
         model.eval()
         forward_start = time.time()
@@ -620,7 +624,7 @@ def generate_gradcam_multilayer(
             postprocess_start = time.time()
 
             # Process each layer using captured activations and gradients
-            for layer_name in cam_layers:
+            for layer_idx, layer_name in enumerate(cam_layers):
                 try:
                     # Get captured activations and gradients for this layer
                     if layer_name not in activations_dict:
@@ -676,7 +680,10 @@ def generate_gradcam_multilayer(
                     warning_msg = f"Failed to generate CAM for class {class_id_int} ({class_name}) at layer {layer_name}: {e}"
                     logger.warning(warning_msg)
                     warnings.append(warning_msg)
-                    continue
+
+                if on_layer_done:
+                    done = class_idx * len(cam_layers) + layer_idx + 1
+                    on_layer_done(done, len(top_indices) * len(cam_layers), layer_name, class_name)
 
             postprocess_time = (time.time() - postprocess_start) * 1000
 

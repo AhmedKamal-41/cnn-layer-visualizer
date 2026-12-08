@@ -1,14 +1,13 @@
-"""Tests for health endpoint."""
-
-import pytest
-from fastapi.testclient import TestClient
+import asyncio
 
 
-def test_health_endpoint(client: TestClient):
-    """Test that health endpoint returns ok status."""
-    response = client.get("/api/v1/health")
-    
-    assert response.status_code == 200
-    data = response.json()
-    assert data == {"status": "ok"}
-
+def test_worker_health_tracks_consumer(client, worker_service):
+    assert client.get("/api/v1/health").status_code == 503
+    asyncio.run(worker_service.start_worker())
+    try:
+        response = client.get("/api/v1/health")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok"}
+    finally:
+        asyncio.run(worker_service.stop_worker())
+    assert client.get("/api/v1/health").status_code == 503

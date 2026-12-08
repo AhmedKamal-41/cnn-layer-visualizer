@@ -20,7 +20,7 @@ export default function Navbar() {
                 viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6 flex-shrink-0 min-[360px]:h-8 min-[360px]:w-8"
+                className="hidden h-6 w-6 flex-shrink-0 min-[380px]:block sm:h-8 sm:w-8"
               >
                 {/* Outer lens ring */}
                 <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2" className="text-accent" fill="none" />
@@ -83,13 +83,19 @@ export default function Navbar() {
             </a>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link href="/jobs" aria-label="Jobs, recent analyses" className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-body hover:bg-inset hover:text-ink">Jobs</Link>
             <ThemeSelect />
             <Link
               href="/models#model-evidence"
-              className="whitespace-nowrap px-2 py-2 min-[360px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"
+              aria-label="Try Demo"
+              title="Try Demo"
+              className="inline-flex min-h-10 min-w-9 items-center justify-center whitespace-nowrap px-2 py-2 min-[420px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"
             >
-              Try Demo
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 min-[420px]:hidden">
+                <path d="M7 4v16l13-8z" />
+              </svg>
+              <span className="hidden min-[420px]:inline">Try Demo</span>
             </Link>
           </div>
         </div>

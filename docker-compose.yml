@@ -1,29 +1,33 @@
 version: '3.8'
 
 services:
-  backend:
+  inference-worker:
+    image: convlens-inference:local
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: cnn-lens-backend
+    user: "0:0"
+    command: ["/app/worker-start.sh"]
+    environment:
+      BACKEND_ENV: production
+      STORAGE_DIR: /data/artifacts
+      JOB_DB_PATH: /data/state/jobs.sqlite3
+    volumes:
+      - inference-data:/data
+    networks:
+      - cnn-lens-network
+
+  backend:
+    image: convlens-inference:local
+    pull_policy: never
     ports:
       - "8000:8000"
     environment:
-      - BACKEND_ENV=production
-      - STORAGE_DIR=/app/storage
-      - MODEL_REGISTRY_PATH=/app/model_registry.yaml
-      - CORS_ORIGINS=http://localhost:3000,http://frontend:3000
-      - CACHE_ENABLED=true
-      - CACHE_MAX_ITEMS=100
-    volumes:
-      # Mount storage directory for persistence
-      - ./backend/storage:/app/storage
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+      BACKEND_ENV: production
+      CONVLENS_WORKER_URL: http://inference-worker:8000
+      CORS_ORIGINS: '["http://localhost:3000","http://frontend:3000"]'
+    depends_on:
+      inference-worker:
+        condition: service_healthy
     networks:
       - cnn-lens-network
 
@@ -55,3 +59,6 @@ networks:
   cnn-lens-network:
     driver: bridge
 
+
+volumes:
+  inference-data:

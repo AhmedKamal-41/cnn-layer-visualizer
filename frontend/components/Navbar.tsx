@@ -97,22 +97,22 @@ export default function Navbar({
               </svg>
               GitHub
             </a>
-            <button
-              onClick={onScrollToGetStarted}
+            <Link
+              href="/#experiment"
               className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-medium rounded-lg hover:from-indigo-700 hover:to-violet-700 hover:shadow-lg hover:shadow-violet-400/50 transition-all duration-200"
             >
               Try Demo
-            </button>
+            </Link>
           </div>
 
           {/* Mobile menu button */}
           <div className="md:hidden">
-            <button
-              onClick={onScrollToGetStarted}
+            <Link
+              href="/#experiment"
               className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-medium rounded-lg hover:from-indigo-700 hover:to-violet-700 transition-all duration-200"
             >
               Try Demo
-            </button>
+            </Link>
           </div>
         </div>
       </div>

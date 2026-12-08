@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import MaskExperiment from '@/components/landing/MaskExperiment'
 import ModelsDashboardPromo from '@/components/landing/ModelsDashboardPromo'
 import RunInferenceSection from '@/components/landing/RunInferenceSection'
 import { createJob, getModels, Model } from '@/lib/api'
@@ -142,13 +143,6 @@ export default function Home() {
     },
   }
 
-  const gridPattern = {
-    backgroundImage: `
-      repeating-linear-gradient(0deg, rgba(99, 102, 241, 0.06) 0px, transparent 1px, transparent 40px, rgba(99, 102, 241, 0.06) 41px),
-      repeating-linear-gradient(90deg, rgba(99, 102, 241, 0.06) 0px, transparent 1px, transparent 40px, rgba(99, 102, 241, 0.06) 41px)
-    `,
-  }
-
   return (
     <div className="min-h-screen bg-white">
       <Navbar
@@ -159,82 +153,7 @@ export default function Home() {
       />
 
       <main>
-        {/* Hero */}
-        <section className="relative flex min-h-[calc(100vh-64px)] flex-col items-center justify-center overflow-hidden bg-white px-4 py-8 sm:px-6 lg:px-8">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-violet-50 to-purple-50" style={gridPattern}>
-            <div className="absolute left-0 top-0 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400/20 blur-3xl" />
-            <div className="absolute right-0 top-1/2 h-96 w-96 translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-400/15 blur-3xl" />
-            <div className="absolute bottom-0 left-1/2 h-80 w-80 -translate-x-1/2 translate-y-1/4 rounded-full bg-purple-400/12 blur-3xl" />
-          </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white to-transparent" aria-hidden />
-
-          <div className="relative z-[1] mx-auto w-full max-w-7xl">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700 shadow-sm backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-                ConvLens · CNN interpretability
-              </p>
-              <h1 className="mb-5 text-4xl font-bold leading-tight text-gray-800 md:text-5xl lg:text-6xl">
-                Visualize how CNNs transform images into predictions
-              </h1>
-              <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-gray-600 md:text-xl md:leading-relaxed">
-                Explore layer-by-layer activations, feature maps, and Grad-CAM visualizations to understand what CNNs learn.
-              </p>
-
-              <div className="mx-auto mb-8 h-px max-w-md bg-gradient-to-r from-transparent via-indigo-300/80 to-transparent" aria-hidden />
-
-              <div className="flex flex-col justify-center gap-4 sm:flex-row sm:justify-center sm:gap-4">
-                <button
-                  type="button"
-                  onClick={scrollToUpload}
-                  className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 text-base font-semibold text-white transition-all duration-200 hover:from-indigo-700 hover:to-violet-700 hover:shadow-xl hover:shadow-violet-400/50 active:scale-[0.98] md:text-lg"
-                >
-                  Try Demo
-                </button>
-                <button
-                  type="button"
-                  onClick={scrollToHowItWorks}
-                  className="rounded-lg border border-gray-300 bg-white px-8 py-3.5 text-base font-semibold text-gray-700 transition-all duration-200 hover:bg-gray-50 hover:shadow-md md:text-lg"
-                >
-                  Learn How It Works
-                </button>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-gray-700">
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="h-5 w-5 flex-shrink-0 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  Layer activations
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="h-5 w-5 flex-shrink-0 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  Grad-CAM heatmaps
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="h-5 w-5 flex-shrink-0 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  Prediction breakdown
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+        <MaskExperiment />
 
         {/* How It Works */}
         <section ref={howItWorksRef} className="scroll-mt-20 bg-zinc-50/50 py-16 dark:bg-zinc-950">
@@ -377,119 +296,6 @@ export default function Home() {
                 <p className="leading-relaxed text-gray-600">
                   Track confidence scores and explore the top predicted classes with detailed probability breakdowns.
                 </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Example CNN Explanation */}
-        <section className="scroll-mt-20 bg-zinc-50/50 py-20 dark:bg-zinc-950">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-gray-800 md:text-4xl">Example CNN Explanation</h2>
-              <p className="mx-auto max-w-2xl text-lg text-gray-600">
-                See how a CNN transforms an image: from the original photo, through Grad-CAM heatmaps, to the final overlay visualization.
-              </p>
-            </div>
-
-            <div className="mx-auto max-w-6xl">
-              <div className="rounded-2xl border border-gray-200/50 bg-white p-8 shadow-2xl md:p-12 lg:p-16">
-                <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600">
-                  <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-                  Saved example · ResNet-50
-                </div>
-
-                <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
-                  <div>
-                    <div className="mb-3 text-center text-xs font-semibold text-gray-600 md:text-left">Step 1: Original</div>
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-slate-50 shadow-md">
-                      <div className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2.5 py-1 backdrop-blur-sm">
-                        <span className="text-xs font-semibold text-white">Original</span>
-                      </div>
-                      <img
-                        src="/imgs/cat.png"
-                        alt="Original image"
-                        className="h-full w-full object-contain"
-                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                          if (target.parentElement) {
-                            target.parentElement.innerHTML =
-                              '<div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">Demo Image</div>'
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-3 text-center text-xs font-semibold text-gray-600 md:text-left">Step 2: Overlay</div>
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-slate-50 shadow-md">
-                      <div className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2.5 py-1 backdrop-blur-sm">
-                        <span className="text-xs font-semibold text-white">Overlay</span>
-                      </div>
-                      <img
-                        src="/imgs/overlay.png"
-                        alt="Grad-CAM overlay"
-                        className="h-full w-full object-contain"
-                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                          if (target.parentElement) {
-                            target.parentElement.innerHTML =
-                              '<div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">Overlay</div>'
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-3 text-center text-xs font-semibold text-gray-600 md:text-left">Step 3: Grad-CAM</div>
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-slate-50 shadow-md">
-                      <div className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2.5 py-1 backdrop-blur-sm">
-                        <span className="text-xs font-semibold text-white">Grad-CAM</span>
-                      </div>
-                      <img
-                        src="/imgs/cat_gradcam.png"
-                        alt="Grad-CAM heatmap"
-                        className="h-full w-full object-contain"
-                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                          if (target.parentElement) {
-                            target.parentElement.innerHTML =
-                              '<div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">Grad-CAM</div>'
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border border-indigo-200/50 bg-gradient-to-r from-indigo-50 to-violet-50 p-6">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-600">Prediction</div>
-                    <div className="truncate text-base font-semibold text-gray-900 md:text-lg">Cat</div>
-                  </div>
-                  <div className="ml-4 flex-shrink-0">
-                    <div className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-lg font-bold text-white shadow-md md:text-xl">
-                      94.2%
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex justify-center">
-                  <a
-                    href="#get-started"
-                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
-                  >
-                    Try this with your own image
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 5v14M5 12l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </a>
-                </div>
               </div>
             </div>
           </div>

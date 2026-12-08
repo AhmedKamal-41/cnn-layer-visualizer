@@ -57,7 +57,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
           </div>
           <div className="mt-1.5 h-1 w-32 overflow-hidden rounded-full bg-track">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
+              className="h-full rounded-full bg-analysis"
               style={{ width: `${confidencePct}%` }}
             />
           </div>
@@ -66,7 +66,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
 
       {/* Compact grid — all layer heatmaps visible together */}
       <div className="mb-4">
-        <div className="mb-2 text-[10px] uppercase tracking-wider text-muted sm:text-xs">
+        <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-copper sm:text-xs">
           Grad-CAM by layer (click to inspect)
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

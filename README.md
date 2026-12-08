@@ -34,6 +34,8 @@
 - [API reference](#api-reference)
 - [Project structure](#project-structure)
 - [Deployment](#deployment)
+  - [Railway (live site)](#railway-deployment)
+  - [AWS Lambda deployment design](#aws-deployment)
 - [Author](#author)
 
 ## 🎯 Overview <a id="overview"></a>
@@ -237,9 +239,17 @@ Copy the returned `job_id` into **Menu → Recent jobs → Job ID** to open the 
 
 ## ☁️ Deployment <a id="deployment"></a>
 
+### Railway (live site) <a id="railway-deployment"></a>
+
 Railway runs the Next.js frontend, the public FastAPI gateway, and a private inference worker. The gateway reaches the worker through `CONVLENS_WORKER_URL=http://inference-worker.railway.internal:8000`. The worker mounts `/data` for the job database and generated images. Its [startup script](backend/worker-start.sh) initializes the volume directories and runs the application as `appuser`.
 
 [GitHub Actions](.github/workflows/ci.yml) checks frontend types, lint, and the production build, runs the backend tests, then builds the Compose services and checks the API health endpoint.
+
+### AWS Lambda deployment design <a id="aws-deployment"></a>
+
+The earlier ConvLens deployment design used **Amazon API Gateway** to route frontend requests to **AWS Lambda**. The Lambda container packaged the FastAPI application, PyTorch, and model weights. Mangum adapted incoming requests for FastAPI. **Amazon S3** stored generated feature maps and Grad-CAM overlays for the viewer, and **Amazon CloudWatch** collected the function logs. The design specified AWS SAM for provisioning. [Original ConvLens deployment notes](https://github.com/AhmedKamal-41/cnn-layer-visualizer/blob/26960e0f2792bd0f761a00019b63b8702083f1c5/README.md#deployment)
+
+The current release runs on Railway. Reproducing the AWS design from this checkout would require the Lambda handler and image definition, the SAM template, and an S3 storage implementation. To preserve the current viewer’s ability to reopen a running job, an AWS version would also need a durable job store and a worker that continues after the upload request returns.
 
 ## 👤 Author <a id="author"></a>
 

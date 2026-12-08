@@ -6,7 +6,7 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 backdrop-blur-md bg-surface/95 border-b border-line">
       <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex h-16 items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4 xl:grid-cols-[1fr_auto_1fr]">
           {/* Logo */}
           <div className="flex-shrink-0">
             <Link
@@ -42,11 +42,11 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="ml-auto mr-4 hidden items-center gap-4 lg:flex xl:gap-7">
+          <div className="hidden items-center justify-self-center gap-4 whitespace-nowrap lg:flex xl:gap-6">
             <Link href="/#features"
               className="text-sm font-medium text-body hover:text-accent transition-colors"
             >
-              Features
+              Walkthrough
             </Link>
             <Link href="/#get-started"
               className="text-sm font-medium text-body hover:text-accent transition-colors"
@@ -69,11 +69,14 @@ export default function Navbar() {
             >
               How it works
             </Link>
+          </div>
+
+          <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
             <a
               href="https://github.com/AhmedKamal-41/cnn-layer-visualizer"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-body transition-colors hover:bg-canvas"
+              className="hidden items-center gap-2 rounded-lg border border-line bg-surface lg:inline-flex px-3 py-1.5 text-sm font-medium text-body transition-colors hover:bg-canvas"
               aria-label="View source on GitHub"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
@@ -81,13 +84,10 @@ export default function Navbar() {
               </svg>
               GitHub
             </a>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
             <Link href="/jobs" aria-label="Jobs, recent analyses" className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-body hover:bg-inset hover:text-ink">Jobs</Link>
             <ThemeSelect />
             <Link
-              href="/models#model-evidence"
+              href="/#get-started"
               aria-label="Try Demo"
               title="Try Demo"
               className="inline-flex min-h-10 min-w-9 items-center justify-center whitespace-nowrap px-2 py-2 min-[420px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"

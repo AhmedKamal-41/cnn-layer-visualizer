@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Footer from '@/components/Footer'
-import MaskExperiment from '@/components/landing/MaskExperiment'
+import LandingHero from '@/components/landing/LandingHero'
 import ModelsDashboardPromo from '@/components/landing/ModelsDashboardPromo'
 import RunInferenceSection from '@/components/landing/RunInferenceSection'
 import { createJob, getModels, Model } from '@/lib/api'
@@ -129,10 +129,10 @@ export default function Home() {
     <div className="min-h-screen bg-surface">
 
       <main>
-        <MaskExperiment />
+        <LandingHero />
 
         {/* How It Works */}
-        <section id="how-it-works" className="scroll-mt-20 bg-canvas/50 py-16">
+        <section id="how-it-works" className="scroll-mt-20 bg-canvas/50 py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
               <h2 className="mb-4 text-3xl font-bold text-ink md:text-4xl">How It Works</h2>
@@ -179,7 +179,7 @@ export default function Home() {
         </section>
 
         {/* What You'll See */}
-        <section id="features" className="scroll-mt-20 bg-surface py-16">
+        <section id="features" className="scroll-mt-20 bg-surface py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
               <h2 className="mb-4 text-3xl font-bold text-ink md:text-4xl">What You&apos;ll See</h2>

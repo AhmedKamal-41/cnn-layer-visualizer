@@ -23,7 +23,7 @@ export default function ModelEvidenceComparison({ initialVariant = 'original' }:
   const topB = mobilenet_v2.variants[variant].topClass
 
   return (
-    <section aria-label="Compare model evidence" className="mt-6 rounded-2xl border border-analysis/30 bg-analysis-tint/70 p-4 text-ink sm:p-6">
+    <section id="model-evidence" aria-label="Compare model evidence" className="mt-6 scroll-mt-20 rounded-2xl border border-analysis/30 bg-analysis-tint/70 p-4 text-ink sm:p-6">
       <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Do both models see a tabby?</h2>
       <p className="mt-1 text-sm text-body">Switch the input to compare each model’s “{data.targetClass}” score with its own original score.</p>
       <div role="group" aria-label="Comparison input" className="my-4 flex flex-wrap gap-1.5">

@@ -86,7 +86,7 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             <ThemeSelect />
             <Link
-              href="/#experiment"
+              href="/models#model-evidence"
               className="whitespace-nowrap px-2 py-2 min-[360px]:px-4 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-all duration-200"
             >
               Try Demo

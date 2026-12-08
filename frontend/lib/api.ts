@@ -159,3 +159,22 @@ export async function getHealth(): Promise<HealthResponse> {
 
   return response.json()
 }
+
+export interface PredictionComparison {
+  status: JobResponse['status']
+  model_id: string
+  target_id: number
+  target_score: number | null
+  top_prediction: { class_id: number; class_name: string; prob: number } | null
+}
+
+export async function comparePrediction(jobId: string, start: boolean, signal: AbortSignal): Promise<PredictionComparison> {
+  const response = await fetch(getApiUrl(`/api/v1/jobs/${encodeURIComponent(jobId)}/comparison`), {
+    method: start ? 'POST' : 'GET', cache: 'no-store', signal,
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.detail || 'Could not load the comparison.')
+  }
+  return response.json()
+}

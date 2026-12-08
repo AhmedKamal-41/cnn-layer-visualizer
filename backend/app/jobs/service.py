@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.inspect.feature_maps import save_feature_maps
 from app.inspect.gradcam import generate_gradcam_multilayer, generate_gradcam_topk
 from app.inspect.hooks import capture_activations
+from app.jobs.comparison import Comparison, ComparisonTask, measure_prediction
 from app.jobs.models import JobRecord, JobResult, JobStatus
 from app.models.layer_mapping import get_cam_target_path, get_default_cam_layers
 from app.models.loaders import load_model, preprocess_image
@@ -32,7 +33,8 @@ class JobService:
         self._jobs: Dict[str, JobRecord] = {}
         self._job_data: Dict[str, bytes] = {}  # Store image_bytes for each job
         self._job_params: Dict[str, Tuple[int, List[str]]] = {}  # Store (top_k, cam_layers) for each job
-        self._job_queue: asyncio.Queue[str] = asyncio.Queue()
+        self._comparisons: Dict[str, Comparison] = {}
+        self._job_queue: asyncio.Queue[str | ComparisonTask] = asyncio.Queue()
         self._lock: asyncio.Lock = asyncio.Lock()
         self._worker_task: Optional[asyncio.Task] = None
         self._worker_running: bool = False
@@ -374,6 +376,7 @@ class JobService:
                 prediction={"topk": prediction_classes},
                 layers_metadata=layers_data,
                 assets_manifest={
+                    "input_job_id": job_id,
                     "cams": cams_list,  # Legacy format for backward compatibility
                     "gradcam": gradcam_data,  # New multi-layer format
                 },
@@ -396,7 +399,7 @@ class JobService:
 
             # Store result in cache (if enabled)
             if settings.CACHE_ENABLED:
-                cache_key = cache_service.compute_cache_key(image_bytes, model_id)
+                cache_key = cache_service.compute_cache_key(image_bytes, model_id, top_k=top_k, cam_layers=cam_layers)
                 cache_service.set(cache_key, result)
                 logger.debug(f"Cached result for job {job_id}")
 
@@ -417,6 +420,28 @@ class JobService:
                 self._job_data.pop(job_id, None)
                 self._job_params.pop(job_id, None)
 
+    def comparison_for(self, job: JobRecord, start: bool) -> Optional[Comparison]:
+        """One reusable comparison per original inference result, including cached aliases."""
+        source_id = job.result.assets_manifest.get("input_job_id", job.job_id)
+        result = self._comparisons.get(source_id)
+        if start and (result is None or result.status == JobStatus.FAILED):
+            target_id = job.result.prediction["topk"][0]["class_id"]
+            model_id = "resnet50" if job.model_id == "mobilenet_v2" else "mobilenet_v2"
+            result = Comparison(model_id=model_id, target_id=target_id)
+            self._comparisons[source_id] = result
+            self._job_queue.put_nowait(ComparisonTask(settings.STORAGE_DIR / source_id / "input.png", result))
+        return result
+
+    async def _process_comparison(self, task: ComparisonTask) -> None:
+        result = task.result
+        result.status = JobStatus.RUNNING
+        try:
+            result.target_score, result.top_prediction = await asyncio.to_thread(measure_prediction, task)
+            result.status = JobStatus.SUCCEEDED
+        except Exception:
+            logger.exception("Could not complete model comparison")
+            result.status = JobStatus.FAILED
+
     async def _worker_loop(self) -> None:
         """Background worker loop that processes jobs from queue."""
         logger.info("Job worker loop started")
@@ -430,7 +455,10 @@ class JobService:
                 if job_id == "shutdown_signal":
                     break
 
-                await self.process_job(job_id)
+                if isinstance(job_id, ComparisonTask):
+                    await self._process_comparison(job_id)
+                else:
+                    await self.process_job(job_id)
                 self._job_queue.task_done()
 
             except asyncio.CancelledError:

@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import ModelEvidenceComparison from '@/components/ModelEvidenceComparison'
 import { useRef, useState } from 'react'
 import experiment from '@/lib/mask-experiment.json'
 
@@ -8,8 +9,10 @@ type Region = keyof typeof experiment.regions
 const regions: Region[] = ['face', 'background']
 const labels = { face: 'Face', background: 'Background' }
 const original = '/imgs/mask-experiment/original.webp'
-const overlay = '/imgs/mask-experiment/overlay.webp'
-const { originalScore, targetClass, imageSize, maskSize } = experiment
+const primary = experiment.models.resnet50
+const originalScore = primary.variants.original.score
+const overlay = '/imgs/mask-experiment/' + primary.variants.original.overlay
+const { targetClass, imageSize, maskSize } = experiment
 
 function percent(score: number) {
   return (score * 100).toFixed(1) + '%'
@@ -26,12 +29,13 @@ function regionStyle(region: Region) {
 }
 
 function change(region: Region) {
-  return 100 * (experiment.regions[region].score - originalScore)
+  return 100 * (primary.variants[region].score - originalScore)
 }
 
 export default function MaskExperiment() {
   const [guess, setGuess] = useState<Region | null>(null)
-  const [heatmap, setHeatmap] = useState(false)
+  const [view, setView] = useState<'heatmap' | 'compare' | null>(null)
+  const heatmap = view === 'heatmap'
   const firstChoice = useRef<HTMLButtonElement>(null)
   const resultHeading = useRef<HTMLHeadingElement>(null)
   const faceChange = Math.abs(change('face'))
@@ -45,7 +49,7 @@ export default function MaskExperiment() {
 
   function replay() {
     setGuess(null)
-    setHeatmap(false)
+    setView(null)
     requestAnimationFrame(() => firstChoice.current?.focus({ preventScroll: true }))
   }
 
@@ -54,7 +58,7 @@ export default function MaskExperiment() {
       <div className="mx-auto max-w-5xl">
         <div className="grid gap-6 sm:grid-cols-[1.15fr_1fr] sm:items-center sm:gap-x-12">
           <div>
-            <p className="mb-3 text-sm font-semibold text-indigo-700">{experiment.model} · ImageNet</p>
+            <p className="mb-3 text-sm font-semibold text-indigo-700">{primary.name} · ImageNet</p>
             <h1 id="experiment-title" className="max-w-xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Which part of this photo changes the prediction more?</h1>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">The model’s first guess is “{targetClass}.” Pick the region you think will change its score more when covered.</p>
           </div>
@@ -102,7 +106,7 @@ export default function MaskExperiment() {
                   </div>
                   <figcaption className="pt-2">
                     <span className="block text-xs font-semibold text-slate-600 sm:text-base">{variant === 'original' ? 'Original' : labels[variant] + ' covered'}</span>
-                    <strong className="block text-xl tabular-nums sm:text-3xl">{percent(variant === 'original' ? originalScore : experiment.regions[variant].score)}</strong>
+                    <strong className="block text-xl tabular-nums sm:text-3xl">{percent(variant === 'original' ? originalScore : primary.variants[variant].score)}</strong>
                     <span className="block text-xs text-slate-600 sm:text-sm">{variant === 'original' ? 'Baseline' : (change(variant) > 0 ? '+' : '−') + Math.abs(change(variant)).toFixed(1) + ' pts'}</span>
                   </figcaption>
                 </figure>
@@ -110,9 +114,13 @@ export default function MaskExperiment() {
             </div>
             <p className="mt-4 text-sm text-slate-600">Both gray squares cover the same area. Scores were computed in advance from these three images.</p>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-indigo-700">
-              <button type="button" aria-expanded={heatmap} aria-controls="experiment-heatmap" onClick={() => setHeatmap(!heatmap)} className="py-2 underline underline-offset-4">{heatmap ? 'Hide heatmap' : 'Show heatmap'}</button>
+              <button type="button" aria-expanded={heatmap} aria-controls="experiment-heatmap" onClick={() => setView(heatmap ? null : 'heatmap')} className="py-2 underline underline-offset-4">{heatmap ? 'Hide heatmap' : 'Show heatmap'}</button>
+              <button type="button" aria-expanded={view === 'compare'} aria-controls="model-comparison" onClick={() => setView(view === 'compare' ? null : 'compare')} className="py-2 underline underline-offset-4">{view === 'compare' ? 'Hide model comparison' : 'Compare with MobileNet V2'}</button>
               <button type="button" onClick={replay} className="py-2 underline underline-offset-4">Try again</button>
               <a href="#get-started" className="py-2 underline underline-offset-4">Analyze your own photo</a>
+            </div>
+            <div id="model-comparison" hidden={view !== 'compare'}>
+              {view === 'compare' && <ModelEvidenceComparison initialVariant={guess} />}
             </div>
             <div id="experiment-heatmap" hidden={!heatmap}>
               {heatmap && (

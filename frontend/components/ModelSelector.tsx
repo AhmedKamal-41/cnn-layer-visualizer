@@ -39,7 +39,7 @@ export default function ModelSelector({ selectedModel, onModelChange }: ModelSel
 
   return (
     <div className="w-full">
-      <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
+      <label htmlFor="model-select" className="block text-sm font-medium text-body mb-2">
         Select Model
       </label>
       <select
@@ -47,7 +47,7 @@ export default function ModelSelector({ selectedModel, onModelChange }: ModelSel
         value={selectedModel || ''}
         onChange={(e) => onModelChange(e.target.value)}
         disabled={loading || models.length === 0}
-        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+        className="w-full px-4 py-2 border border-outline rounded-lg focus:ring-2 focus:ring-accent focus:border-accent disabled:bg-inset disabled:cursor-not-allowed"
       >
         <option value="">{loading ? 'Loading models...' : 'Choose a model'}</option>
         {models.map((model) => (
@@ -57,7 +57,7 @@ export default function ModelSelector({ selectedModel, onModelChange }: ModelSel
         ))}
       </select>
       {error && (
-        <p className="mt-2 text-sm text-red-600">{error}</p>
+        <p className="mt-2 text-sm text-danger">{error}</p>
       )}
     </div>
   )

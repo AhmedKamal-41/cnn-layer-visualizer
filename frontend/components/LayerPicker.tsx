@@ -65,7 +65,7 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
   // Star icon SVG (filled for pinned, outlined for unpinned)
   const StarIcon = ({ isPinned }: { isPinned: boolean }) => (
     <svg
-      className={`w-4 h-4 ${isPinned ? 'text-yellow-500 fill-current' : 'text-gray-400'}`}
+      className={`w-4 h-4 ${isPinned ? 'text-warn fill-current' : 'text-muted'}`}
       fill={isPinned ? 'currentColor' : 'none'}
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -89,8 +89,8 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
 
   return (
     <div className="p-6 h-full flex flex-col">
-      <h2 className="text-2xl font-bold text-gray-900 mb-2">Layers</h2>
-      <p className="text-xs text-gray-500 mb-4">Start from conv1 and move right.</p>
+      <h2 className="text-2xl font-bold text-ink mb-2">Layers</h2>
+      <p className="text-xs text-muted mb-4">Start from conv1 and move right.</p>
       
       {/* Search Box - Keep for now but can be removed if desired */}
       <div className="mb-4">
@@ -99,7 +99,7 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
           placeholder="Search layers..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+          className="w-full px-3 py-2 border border-outline rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent text-sm"
         />
       </div>
 
@@ -108,7 +108,7 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
         {filteredAndSortedLayers.length === 0 ? (
           <div className="text-center py-12 px-4">
             <svg
-              className="w-12 h-12 mx-auto mb-4 text-gray-400"
+              className="w-12 h-12 mx-auto mb-4 text-muted"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -120,11 +120,11 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
                 d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
               />
             </svg>
-            <p className="text-sm font-medium text-gray-700 mb-1">
+            <p className="text-sm font-medium text-body mb-1">
               {searchQuery ? 'No layers match your search' : 'No layers available'}
             </p>
             {!searchQuery && (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 Layers will appear once the job completes processing
               </p>
             )}
@@ -145,15 +145,15 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
                   w-full text-left px-4 py-3 rounded-lg transition-colors flex items-center justify-between gap-2
                   ${
                     isSelected
-                      ? 'bg-blue-600 text-white shadow-md'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                      ? 'bg-action text-white shadow-md'
+                      : 'bg-inset hover:bg-track text-ink'
                   }
                 `}
               >
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold truncate">{layer.name}</div>
                   {shapeStr && (
-                    <div className={`text-xs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-500'}`}>
+                    <div className={`text-xs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-muted'}`}>
                       {shapeStr}
                     </div>
                   )}
@@ -162,7 +162,7 @@ export default function LayerPicker({ layers, selectedStage, onStageSelect }: La
                   onClick={(e) => togglePin(layer.stage, e)}
                   className={`
                     flex-shrink-0 p-1 rounded hover:bg-opacity-20 transition-colors
-                    ${isSelected ? 'hover:bg-white' : 'hover:bg-gray-300'}
+                    ${isSelected ? 'hover:bg-surface' : 'hover:bg-track'}
                   `}
                   title={isPinned ? 'Unpin layer' : 'Pin layer'}
                 >

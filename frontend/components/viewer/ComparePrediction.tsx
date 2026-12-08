@@ -36,12 +36,12 @@ export default function ComparePrediction({ jobId, model, target }: Props) {
 
   const finished = result?.status === 'succeeded' && result.target_score !== null && result.top_prediction
   return (
-    <section aria-label="Second model prediction" className="border-b border-indigo-100 bg-indigo-50 px-4 py-5 text-slate-900">
+    <section aria-label="Second model prediction" className="border-b border-accent-line bg-tint px-4 py-5 text-ink">
       <div className="mx-auto max-w-5xl">
         <h2 className="text-lg font-semibold">Does another model agree?</h2>
         <p className="mt-1 text-sm">{model.display_name} predicted “{target.class_name}” with a score of {(100 * target.prob).toFixed(1)}%.</p>
         {!finished && <button type="button" disabled={attempt > 0 && !error} onClick={() => { setError(''); setAttempt(attempt + 1) }}
-          className="my-2 rounded-lg border border-indigo-700 bg-white px-4 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-60">
+          className="my-2 rounded-lg border border-accent bg-surface px-4 py-2 text-sm font-semibold text-accent disabled:opacity-60">
           {error ? 'Retry comparison' : 'Compare with ' + secondModel}
         </button>}
         <div aria-live="polite" className="text-sm">

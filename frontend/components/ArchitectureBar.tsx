@@ -44,7 +44,7 @@ export default function ArchitectureBar({ job, selectedStage, onLayerSelect }: A
   }
 
   return (
-    <div className="border-b bg-white px-6 py-4">
+    <div className="border-b bg-surface px-6 py-4">
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {orderedLayers.map((layer: any, index: number) => {
           const isSelected = selectedStage === layer.stage
@@ -60,28 +60,28 @@ export default function ArchitectureBar({ job, selectedStage, onLayerSelect }: A
                   px-4 py-2 rounded-lg transition-all text-sm font-medium
                   ${
                     isSelected
-                      ? 'bg-blue-600 text-white shadow-md'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-action text-white shadow-md'
+                      : 'bg-inset text-body hover:bg-track'
                   }
                 `}
               >
                 <div className="flex flex-col items-center gap-1">
                   <span>{layer.name || layer.stage || 'Unknown'}</span>
                   {shapeStr && (
-                    <span className={`text-xs ${isSelected ? 'text-blue-100' : 'text-gray-500'}`}>
+                    <span className={`text-xs ${isSelected ? 'text-blue-100' : 'text-muted'}`}>
                       {shapeStr}
                     </span>
                   )}
                 </div>
               </button>
-              <span className="mx-2 text-gray-400 text-lg">→</span>
+              <span className="mx-2 text-muted text-lg">→</span>
             </div>
           )
         })}
         {/* Prediction node */}
         <div className="flex items-center">
           <div className={`
-            px-4 py-2 rounded-lg text-sm font-medium bg-green-100 text-green-900 border-2 border-green-300
+            px-4 py-2 rounded-lg text-sm font-medium bg-positive-bg text-positive border-2 border-positive
           `}>
             <div className="flex flex-col items-center gap-1">
               <span className="font-semibold whitespace-nowrap">
@@ -93,7 +93,7 @@ export default function ArchitectureBar({ job, selectedStage, onLayerSelect }: A
           </div>
         </div>
       </div>
-      <p className="text-xs text-gray-500 text-center mt-3">
+      <p className="text-xs text-muted text-center mt-3">
         Click a layer to see what the CNN learns at that stage.
       </p>
     </div>

@@ -11,9 +11,9 @@ interface FeatureMapGridProps {
 // Skeleton placeholder component
 function SkeletonPlaceholder() {
   return (
-    <div className="w-full h-full bg-gray-200 animate-pulse rounded">
+    <div className="w-full h-full bg-track animate-pulse rounded">
       <div className="w-full h-full flex items-center justify-center">
-        <div className="text-gray-400 text-xs">Loading...</div>
+        <div className="text-muted text-xs">Loading...</div>
       </div>
     </div>
   )
@@ -89,10 +89,10 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
 
   if (!selectedStage) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-50 rounded-lg">
+      <div className="h-full flex items-center justify-center bg-canvas rounded-lg">
         <div className="text-center">
           <svg
-            className="w-12 h-12 mx-auto mb-3 text-gray-400"
+            className="w-12 h-12 mx-auto mb-3 text-muted"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -104,8 +104,8 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
-          <p className="text-sm font-medium text-gray-700 mb-1">Select a stage to view feature maps</p>
-          <p className="text-xs text-gray-500">Choose a stage from the left panel to see channel visualizations</p>
+          <p className="text-sm font-medium text-body mb-1">Select a stage to view feature maps</p>
+          <p className="text-xs text-muted">Choose a stage from the left panel to see channel visualizations</p>
         </div>
       </div>
     )
@@ -113,10 +113,10 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
 
   if (!selectedLayerData || channels.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-50 rounded-lg">
+      <div className="h-full flex items-center justify-center bg-canvas rounded-lg">
         <div className="text-center">
           <svg
-            className="w-12 h-12 mx-auto mb-3 text-gray-400"
+            className="w-12 h-12 mx-auto mb-3 text-muted"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -128,8 +128,8 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
               d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
             />
           </svg>
-          <p className="text-sm font-medium text-gray-700 mb-1">No feature maps available</p>
-          <p className="text-xs text-gray-500">This layer does not have any feature maps to display</p>
+          <p className="text-sm font-medium text-body mb-1">No feature maps available</p>
+          <p className="text-xs text-muted">This layer does not have any feature maps to display</p>
         </div>
       </div>
     )
@@ -138,7 +138,7 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
   return (
     <>
       <div className="space-y-4 p-6">
-        <h2 className="text-2xl font-bold text-gray-900">
+        <h2 className="text-2xl font-bold text-ink">
           Feature Maps: <span className="font-mono text-lg">{selectedLayerData?.name || selectedStage || 'No layer selected'}</span>
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -149,10 +149,10 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
             return (
               <div
                 key={channel.channel}
-                className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
+                className="bg-surface rounded-lg shadow-md overflow-hidden border border-line cursor-pointer hover:shadow-lg transition-shadow"
                 onClick={() => handleTileClick(index)}
               >
-                <div className="aspect-square bg-gray-100 relative">
+                <div className="aspect-square bg-inset relative">
                   {isLoading && <SkeletonPlaceholder />}
                   <img
                     src={imageUrl}
@@ -167,18 +167,18 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
                       target.style.display = 'none'
                       if (target.parentElement) {
                         const placeholder = document.createElement('div')
-                        placeholder.className = 'w-full h-full flex items-center justify-center text-gray-400 text-xs'
+                        placeholder.className = 'w-full h-full flex items-center justify-center text-muted text-xs'
                         placeholder.textContent = `Ch ${channel.channel}`
                         target.parentElement.appendChild(placeholder)
                       }
                     }}
                   />
                 </div>
-                <div className="p-2 bg-gray-50 border-t border-gray-200">
-                  <div className="text-xs font-mono text-gray-700 font-semibold">
+                <div className="p-2 bg-canvas border-t border-line">
+                  <div className="text-xs font-mono text-body font-semibold">
                     Channel {channel.channel}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="text-xs text-muted mt-1">
                     <div>Mean: {channel.mean.toFixed(3)}</div>
                     <div>Max: {channel.max.toFixed(3)}</div>
                   </div>
@@ -189,7 +189,7 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
         </div>
         
         {/* Caption */}
-        <p className="text-sm text-gray-600 text-center mt-4 italic">
+        <p className="text-sm text-muted text-center mt-4 italic">
           Each image is one learned filter output.
         </p>
       </div>
@@ -201,17 +201,17 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
           onClick={handleClose}
         >
           <div
-            className="bg-white rounded-lg shadow-2xl max-w-5xl max-h-[90vh] w-full m-4 flex flex-col"
+            className="bg-surface rounded-lg shadow-2xl max-w-5xl max-h-[90vh] w-full m-4 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <h3 className="text-xl font-semibold text-gray-900">
+            <div className="flex items-center justify-between p-4 border-b border-line">
+              <h3 className="text-xl font-semibold text-ink">
                 Channel {currentChannel.channel}
               </h3>
               <button
                 onClick={handleClose}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-2"
+                className="text-muted hover:text-muted transition-colors p-2"
                 aria-label="Close modal"
               >
                 <svg
@@ -231,7 +231,7 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
             </div>
 
             {/* Image Container */}
-            <div className="flex-1 flex items-center justify-center p-4 bg-gray-50 relative">
+            <div className="flex-1 flex items-center justify-center p-4 bg-canvas relative">
               <img
                 src={getImageUrl(currentChannel.image_url)}
                 alt={`Channel ${currentChannel.channel} feature map`}
@@ -250,13 +250,13 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
                 }}
                 disabled={selectedChannelIndex === 0}
                 className={`
-                  absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white shadow-lg
-                  transition-all hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed
+                  absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface shadow-lg
+                  transition-all hover:bg-inset disabled:opacity-50 disabled:cursor-not-allowed
                 `}
                 aria-label="Previous channel"
               >
                 <svg
-                  className="w-6 h-6 text-gray-700"
+                  className="w-6 h-6 text-body"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -277,13 +277,13 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
                 }}
                 disabled={selectedChannelIndex === channels.length - 1}
                 className={`
-                  absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white shadow-lg
-                  transition-all hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed
+                  absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface shadow-lg
+                  transition-all hover:bg-inset disabled:opacity-50 disabled:cursor-not-allowed
                 `}
                 aria-label="Next channel"
               >
                 <svg
-                  className="w-6 h-6 text-gray-700"
+                  className="w-6 h-6 text-body"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -299,13 +299,13 @@ export default function FeatureMapGrid({ job, selectedStage }: FeatureMapGridPro
             </div>
 
             {/* Footer with Stats */}
-            <div className="p-4 border-t border-gray-200 bg-gray-50">
+            <div className="p-4 border-t border-line bg-canvas">
               <div className="flex justify-between items-center">
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-muted">
                   <span className="font-semibold">Mean:</span> {currentChannel.mean.toFixed(4)} |{' '}
                   <span className="font-semibold">Max:</span> {currentChannel.max.toFixed(4)}
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-muted">
                   {selectedChannelIndex !== null && (
                     <>
                       {selectedChannelIndex + 1} / {channels.length}

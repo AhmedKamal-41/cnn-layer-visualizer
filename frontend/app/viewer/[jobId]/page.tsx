@@ -9,7 +9,6 @@ import LayerExplainer from '@/components/LayerExplainer'
 import FeatureMapGrid from '@/components/FeatureMapGrid'
 import GradCAMTimeline from '@/components/GradCAMTimeline'
 import RightDetailsPanel from '@/components/RightDetailsPanel'
-import Navbar from '@/components/Navbar'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import ComparePrediction from '@/components/viewer/ComparePrediction'
 import MethodCitations from '@/components/viewer/MethodCitations'
@@ -66,20 +65,15 @@ export default function ViewerPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar
-          onScrollToFeatures={() => {}}
-          onScrollToModels={() => {}}
-          onScrollToGetStarted={() => {}}
-          onScrollToHowItWorks={() => {}}
-        />
+      <div className="min-h-screen bg-canvas">
+
         <div className="container mx-auto px-4 py-8">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h1 className="text-2xl font-bold text-red-900 mb-2">Error</h1>
-            <p className="text-red-700">{error}</p>
+          <div className="bg-danger-bg border border-danger rounded-lg p-6">
+            <h1 className="text-2xl font-bold text-danger mb-2">Error</h1>
+            <p className="text-danger">{error}</p>
             <button
               onClick={() => router.push('/')}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="mt-4 px-4 py-2 bg-action text-white rounded-lg hover:bg-action-hover"
             >
               Go Back Home
             </button>
@@ -91,18 +85,13 @@ export default function ViewerPage() {
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar
-          onScrollToFeatures={() => {}}
-          onScrollToModels={() => {}}
-          onScrollToGetStarted={() => {}}
-          onScrollToHowItWorks={() => {}}
-        />
+      <div className="min-h-screen bg-canvas">
+
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading job...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+              <p className="text-muted">Loading job...</p>
             </div>
           </div>
         </div>
@@ -114,18 +103,13 @@ export default function ViewerPage() {
   const layers = job.status === 'succeeded' ? (jobData.layers || []) : []
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar
-        onScrollToFeatures={() => {}}
-        onScrollToModels={() => {}}
-        onScrollToGetStarted={() => {}}
-        onScrollToHowItWorks={() => {}}
-      />
+    <div className="min-h-screen bg-canvas flex flex-col">
+
       <ErrorBoundary>
         <>
           {/* Top Section - Network Diagram */}
           {job.status === 'succeeded' && (
-            <div className="bg-white border-b">
+            <div className="bg-surface border-b">
               {(() => {
                 const jobData = job as any
                 const layers = jobData.layers || []
@@ -153,7 +137,7 @@ export default function ViewerPage() {
           {/* Main Content */}
           <div className="flex-1 flex overflow-hidden">
             {/* Left Sidebar - Layers */}
-            <div className="w-64 border-r bg-white overflow-y-auto flex flex-col">
+            <div className="w-64 border-r bg-surface overflow-y-auto flex flex-col">
               {job.status === 'succeeded' && layers.length > 0 && (
                 <>
                   {/* Play Button */}
@@ -191,7 +175,7 @@ export default function ViewerPage() {
                       className={`w-full px-4 py-2 rounded-lg transition-colors flex items-center justify-center gap-2 ${
                         isPlaying
                           ? 'bg-red-600 text-white hover:bg-red-700'
-                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                          : 'bg-action text-white hover:bg-action-hover'
                       }`}
                     >
                       {isPlaying ? (
@@ -235,15 +219,15 @@ export default function ViewerPage() {
               {job.status !== 'succeeded' && (
                 <div className="p-4">
                   <div className="text-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-sm text-gray-600">Loading layers...</p>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent mx-auto mb-4"></div>
+                    <p className="text-sm text-muted">Loading layers...</p>
                   </div>
                 </div>
               )}
             </div>
 
             {/* Main Visualization Area */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-white">
+            <div className="flex-1 flex flex-col overflow-hidden bg-surface">
               {job.status === 'succeeded' ? (
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
                   {/* If layer is selected, show layer details first */}
@@ -262,13 +246,13 @@ export default function ViewerPage() {
 
                       {/* Feature Maps Grid */}
                       <div>
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">Top Feature Maps</h2>
+                        <h2 className="text-xl font-semibold text-ink mb-4">Top Feature Maps</h2>
                         {(() => {
                           const selectedLayer = layers.find((l: any) => l.stage === selectedStage)
                           const layerName = selectedLayer?.name || selectedStage
                           return (
                             <div className="mb-4">
-                              <h3 className="text-lg font-medium text-gray-700 mb-4">
+                              <h3 className="text-lg font-medium text-body mb-4">
                                 Feature Maps: {layerName}
                               </h3>
                               <FeatureMapGrid job={job} selectedStage={selectedStage} />
@@ -291,7 +275,7 @@ export default function ViewerPage() {
                         <GradCAMTimeline job={job} selectedStage={selectedStage} />
                       </div>
                       <div className="mt-8 text-center">
-                        <p className="text-gray-500 text-sm">
+                        <p className="text-muted text-sm">
                           Want to dig deeper? The selected layer&apos;s feature maps appear below ↓
                         </p>
                       </div>
@@ -304,8 +288,8 @@ export default function ViewerPage() {
               ) : (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">{job.message || 'Processing...'}</p>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+                    <p className="text-muted">{job.message || 'Processing...'}</p>
                   </div>
                 </div>
               )}

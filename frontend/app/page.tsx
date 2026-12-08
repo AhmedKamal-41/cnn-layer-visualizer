@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import MaskExperiment from '@/components/landing/MaskExperiment'
 import ModelsDashboardPromo from '@/components/landing/ModelsDashboardPromo'
@@ -70,11 +69,6 @@ export default function Home() {
   const [isLoadingModels, setIsLoadingModels] = useState(true)
   const [modelsError, setModelsError] = useState<string | null>(null)
 
-  const featuresRef = useRef<HTMLDivElement>(null)
-  const modelsRef = useRef<HTMLDivElement>(null)
-  const uploadSectionRef = useRef<HTMLDivElement>(null)
-  const howItWorksRef = useRef<HTMLDivElement>(null)
-
   const fetchModels = async () => {
     setIsLoadingModels(true)
     setModelsError(null)
@@ -112,22 +106,6 @@ export default function Home() {
     }
   }
 
-  const scrollToFeatures = () => {
-    featuresRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const scrollToModels = () => {
-    modelsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const scrollToUpload = () => {
-    uploadSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const scrollToHowItWorks = () => {
-    howItWorksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   const modelInfo: Record<string, { description: string; tags: string[] }> = {
     resnet18: {
       description: 'Lightweight and efficient, perfect for quick experiments.',
@@ -144,23 +122,17 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar
-        onScrollToFeatures={scrollToFeatures}
-        onScrollToModels={scrollToModels}
-        onScrollToGetStarted={scrollToUpload}
-        onScrollToHowItWorks={scrollToHowItWorks}
-      />
+    <div className="min-h-screen bg-surface">
 
       <main>
         <MaskExperiment />
 
         {/* How It Works */}
-        <section ref={howItWorksRef} className="scroll-mt-20 bg-zinc-50/50 py-16 dark:bg-zinc-950">
+        <section id="how-it-works" className="scroll-mt-20 bg-canvas/50 py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-gray-800 md:text-4xl">How It Works</h2>
-              <p className="mx-auto max-w-2xl text-lg text-gray-600">
+              <h2 className="mb-4 text-3xl font-bold text-ink md:text-4xl">How It Works</h2>
+              <p className="mx-auto max-w-2xl text-lg text-muted">
                 Understand the process from image upload to visualization
               </p>
             </div>
@@ -168,13 +140,13 @@ export default function Home() {
             <div className="flex flex-col gap-10 md:hidden">
               {HOW_STEPS.map((step, idx) => (
                 <div key={step.title} className="flex gap-4">
-                  <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg">
+                  <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-action text-white shadow-lg">
                     {step.icon}
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {idx + 1}</p>
-                    <h3 className="text-lg font-semibold text-gray-900">{step.title}</h3>
-                    <p className="mt-1 text-base leading-relaxed text-gray-600">{step.desc}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">Step {idx + 1}</p>
+                    <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
+                    <p className="mt-1 text-base leading-relaxed text-muted">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -183,17 +155,17 @@ export default function Home() {
             <div className="hidden md:flex md:items-start md:justify-between md:gap-2">
               {HOW_STEPS.flatMap((step, idx) => [
                 <div key={step.title} className="flex min-w-0 flex-1 flex-col items-center px-1 text-center">
-                  <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg">
+                  <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-action text-white shadow-lg">
                     {step.icon}
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {idx + 1}</p>
-                  <h3 className="mt-1 text-lg font-semibold text-gray-900">{step.title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-gray-600">{step.desc}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-accent">Step {idx + 1}</p>
+                  <h3 className="mt-1 text-lg font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-muted">{step.desc}</p>
                 </div>,
                 idx < HOW_STEPS.length - 1 ? (
                   <div
                     key={`conn-${idx}`}
-                    className="mt-10 hidden h-0.5 w-6 flex-shrink-0 self-start border-0 border-t-2 border-dashed border-indigo-300 bg-transparent md:block lg:w-10"
+                    className="mt-10 hidden h-0.5 w-6 flex-shrink-0 self-start border-0 border-t-2 border-dashed border-accent-line bg-transparent md:block lg:w-10"
                     aria-hidden
                   />
                 ) : null,
@@ -203,27 +175,27 @@ export default function Home() {
         </section>
 
         {/* What You'll See */}
-        <section ref={featuresRef} id="features" className="scroll-mt-20 bg-white py-16">
+        <section id="features" className="scroll-mt-20 bg-surface py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-gray-800 md:text-4xl">What You&apos;ll See</h2>
-              <p className="mx-auto max-w-2xl text-lg text-gray-600">
+              <h2 className="mb-4 text-3xl font-bold text-ink md:text-4xl">What You&apos;ll See</h2>
+              <p className="mx-auto max-w-2xl text-lg text-muted">
                 Explore every layer of a CNN&apos;s decision-making process
               </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
-              <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-slate-100">
+              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
+                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-inset">
                   <div className="grid h-full grid-cols-2 grid-rows-2 gap-1 p-1">
                     <div className="rounded-sm bg-gradient-to-br from-amber-400 to-rose-500" />
-                    <div className="rounded-sm bg-gradient-to-br from-cyan-400 to-indigo-600" />
+                    <div className="rounded-sm bg-gradient-to-br from-cyan-400 to-action" />
                     <div className="rounded-sm bg-gradient-to-br from-emerald-400 to-teal-600" />
                     <div className="rounded-sm bg-gradient-to-br from-violet-400 to-fuchsia-600" />
                   </div>
                 </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-100 to-indigo-200">
-                  <svg className="h-6 w-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
+                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -232,22 +204,22 @@ export default function Home() {
                     />
                   </svg>
                 </div>
-                <h3 className="mb-3 text-xl font-bold text-gray-900">Feature Maps</h3>
-                <p className="leading-relaxed text-gray-600">
+                <h3 className="mb-3 text-xl font-bold text-ink">Feature Maps</h3>
+                <p className="leading-relaxed text-muted">
                   See what each layer focuses on as the network processes your image through different levels of abstraction.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-slate-900/5">
+              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
+                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-action/5">
                   <img
                     src="/imgs/cat_gradcam.png"
                     alt="Example Grad-CAM heatmap visualization"
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-violet-100 to-violet-200">
-                  <svg className="h-6 w-6 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
+                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <defs>
                       <linearGradient id="heatmapGradCard" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
@@ -262,28 +234,28 @@ export default function Home() {
                     <circle cx="15" cy="15" r="1.5" fill="currentColor" />
                   </svg>
                 </div>
-                <h3 className="mb-3 text-xl font-bold text-gray-900">Grad-CAM</h3>
-                <p className="leading-relaxed text-gray-600">
+                <h3 className="mb-3 text-xl font-bold text-ink">Grad-CAM</h3>
+                <p className="leading-relaxed text-muted">
                   Understand why the model predicted that class with heatmap visualizations showing the most important regions.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md hover:shadow-violet-400/10">
-                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-slate-50 p-4">
+              <div className="rounded-xl border border-line bg-surface p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-accent-line hover:shadow-md hover:shadow-violet-400/10">
+                <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-canvas p-4">
                   <div className="flex h-full flex-col justify-center gap-2">
-                    <div className="h-2.5 w-full max-w-full rounded bg-zinc-200">
-                      <div className="h-full w-[94%] rounded bg-indigo-600" />
+                    <div className="h-2.5 w-full max-w-full rounded bg-track">
+                      <div className="h-full w-[94%] rounded bg-action" />
                     </div>
-                    <div className="h-2.5 w-full max-w-full rounded bg-zinc-200">
+                    <div className="h-2.5 w-full max-w-full rounded bg-track">
                       <div className="h-full w-[4%] rounded bg-violet-500" />
                     </div>
-                    <div className="h-2.5 w-full max-w-full rounded bg-zinc-200">
+                    <div className="h-2.5 w-full max-w-full rounded bg-track">
                       <div className="h-full w-[2%] rounded bg-amber-500" />
                     </div>
                   </div>
                 </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-purple-100 to-purple-200">
-                  <svg className="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
+                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -292,8 +264,8 @@ export default function Home() {
                     />
                   </svg>
                 </div>
-                <h3 className="mb-3 text-xl font-bold text-gray-900">Prediction Breakdown</h3>
-                <p className="leading-relaxed text-gray-600">
+                <h3 className="mb-3 text-xl font-bold text-ink">Prediction Breakdown</h3>
+                <p className="leading-relaxed text-muted">
                   Track confidence scores and explore the top predicted classes with detailed probability breakdowns.
                 </p>
               </div>
@@ -304,8 +276,6 @@ export default function Home() {
         <ModelsDashboardPromo />
 
         <RunInferenceSection
-          modelsRef={modelsRef}
-          uploadSectionRef={uploadSectionRef}
           models={models}
           modelInfo={modelInfo}
           selectedModel={selectedModel}

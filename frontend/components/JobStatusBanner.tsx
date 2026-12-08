@@ -7,10 +7,10 @@ interface JobStatusBannerProps {
 }
 
 const statusColors: Record<string, string> = {
-  queued: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  running: 'bg-blue-100 text-blue-800 border-blue-300',
-  succeeded: 'bg-green-100 text-green-800 border-green-300',
-  failed: 'bg-red-100 text-red-800 border-red-300',
+  queued: 'bg-warn-bg text-warn border-warn',
+  running: 'bg-tint text-accent border-accent-line',
+  succeeded: 'bg-positive-bg text-positive border-positive',
+  failed: 'bg-danger-bg text-danger border-danger',
 }
 
 export default function JobStatusBanner({ job }: JobStatusBannerProps) {
@@ -40,9 +40,9 @@ export default function JobStatusBanner({ job }: JobStatusBannerProps) {
           {/* Progress Bar */}
           {isProcessing && (
             <div className="flex items-center space-x-2 min-w-[200px]">
-              <div className="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
+              <div className="flex-1 bg-track rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-blue-600 h-full transition-all duration-300"
+                  className="bg-action h-full transition-all duration-300"
                   style={{ width: `${job.progress}%` }}
                 />
               </div>

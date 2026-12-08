@@ -27,7 +27,7 @@ const LEGAL_LINKS = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-zinc-200 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-950">
+    <footer className="border-t border-line bg-canvas/50">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
 
         {/* Top grid */}
@@ -36,7 +36,7 @@ export default function Footer() {
           {/* Logo + tagline (spans 2 cols on lg) */}
           <div className="lg:col-span-2">
             <Link href="/" className="inline-flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-action text-white">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
                   <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -44,9 +44,9 @@ export default function Footer() {
                   <rect x="14" y="14" width="7" height="7" rx="1" />
                 </svg>
               </div>
-              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">convLens</span>
+              <span className="text-base font-semibold text-ink">convLens</span>
             </Link>
-            <p className="mt-4 max-w-xs text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-4 max-w-xs text-sm text-muted">
               An open-source XAI platform for visualizing how CNNs see and interpret images.
               Built for learning, research, and model debugging.
             </p>
@@ -63,11 +63,11 @@ export default function Footer() {
 
           {/* Product */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">Product</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Product</h3>
             <ul className="mt-4 space-y-2.5">
               {PRODUCT_LINKS.map((link) => (
                 <li key={link.label}>
-                  <Link href={link.href} className="text-sm text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+                  <Link href={link.href} className="text-sm text-muted transition-colors hover:text-ink">
                     {link.label}
                   </Link>
                 </li>
@@ -77,7 +77,7 @@ export default function Footer() {
 
           {/* Resources */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">Resources</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Resources</h3>
             <ul className="mt-4 space-y-2.5">
               {RESOURCES_LINKS.map((link) => (
                 <li key={link.label}>
@@ -91,7 +91,7 @@ export default function Footer() {
 
           {/* Research papers */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">Research</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Research</h3>
             <ul className="mt-4 space-y-2.5">
               {PAPERS.map((paper) => (
                 <li key={paper.label}>
@@ -99,7 +99,7 @@ export default function Footer() {
                     href={paper.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="text-sm text-muted transition-colors hover:text-ink"
                   >
                     {paper.label}
                   </a>
@@ -110,19 +110,19 @@ export default function Footer() {
         </div>
 
         {/* Divider */}
-        <div className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+        <div className="mt-12 border-t border-line pt-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
 
             {/* Left: copyright + legal */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
               <span>© {new Date().getFullYear()} convLens</span>
-              <span className="h-3 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />
+              <span className="h-3 w-px bg-track" aria-hidden="true" />
               {LEGAL_LINKS.map((link, i) => (
                 <span key={link.label} className="flex items-center gap-x-4">
                   <FooterLink href={link.href} external={link.external} className="text-xs">
                     {link.label}
                   </FooterLink>
-                  {i < LEGAL_LINKS.length - 1 && <span className="h-3 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />}
+                  {i < LEGAL_LINKS.length - 1 && <span className="h-3 w-px bg-track" aria-hidden="true" />}
                 </span>
               ))}
             </div>
@@ -132,7 +132,7 @@ export default function Footer() {
               href="https://github.com/AhmedKamal-41/cnn-layer-visualizer"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              className="inline-flex items-center gap-2 text-xs text-muted transition-colors hover:text-ink"
               aria-label="View source on GitHub"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
@@ -149,7 +149,7 @@ export default function Footer() {
 
 function TechChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+    <span className="inline-flex items-center rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-body">
       {children}
     </span>
   );
@@ -166,7 +166,7 @@ function FooterLink({
   children: React.ReactNode;
   className?: string;
 }) {
-  const baseClass = `text-sm text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 ${className}`;
+  const baseClass = `text-sm text-muted transition-colors hover:text-ink ${className}`;
   if (external) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={baseClass}>

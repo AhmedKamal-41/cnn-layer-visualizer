@@ -34,11 +34,11 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   }
   const model = payload[0].payload;
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
-      <div className="font-semibold text-zinc-900 dark:text-zinc-50">
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-md">
+      <div className="font-semibold text-ink">
         {model.name}
       </div>
-      <div className="mt-1 space-y-0.5 text-zinc-600 dark:text-zinc-400">
+      <div className="mt-1 space-y-0.5 text-muted">
         <div>Top-1 accuracy: {model.accuracy.toFixed(1)}%</div>
         <div>CPU latency: {model.latencyMs} ms</div>
         <div>Params: {model.paramsM.toFixed(1)} M</div>
@@ -71,7 +71,7 @@ export default function ModelScatterChart() {
         <ScatterChart margin={{ top: 24, right: 48, bottom: 48, left: 32 }}>
           <CartesianGrid
             strokeDasharray="3 3"
-            className="stroke-zinc-200 dark:stroke-zinc-800"
+            className="stroke-line"
           />
           <XAxis
             type="number"

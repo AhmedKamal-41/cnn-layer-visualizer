@@ -38,12 +38,9 @@ export default function ThemeSelect() {
   }
 
   return (
-    <label className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 text-body">
-      <svg className="hidden min-[360px]:block" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <circle cx="8" cy="8" r="5.75" /><path d="M8 2.25a5.75 5.75 0 0 1 0 11.5Z" fill="currentColor" stroke="none" />
-      </svg>
-      <span className="sr-only">Appearance</span>
-      <select value={mode} onChange={e => change(normalize(e.target.value))} className="min-h-10 cursor-pointer rounded bg-surface text-sm font-medium text-body">
+    <label className="flex items-center justify-between gap-3 py-1 pl-3 pr-2 text-body">
+      <span className="font-medium">Appearance</span>
+      <select value={mode} onChange={e => change(normalize(e.target.value))} className="min-h-10 cursor-pointer rounded-md border border-line bg-canvas px-2 text-sm font-medium text-body">
         <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
       </select>
     </label>

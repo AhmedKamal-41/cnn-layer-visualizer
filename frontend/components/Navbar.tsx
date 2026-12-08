@@ -5,10 +5,10 @@ import ThemeSelect from './ThemeSelect'
 export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 backdrop-blur-md bg-surface/95 border-b border-line">
-      <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4 xl:grid-cols-[1fr_auto_1fr]">
+      <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 lg:px-4 xl:px-8">
+        <div className="flex h-16 items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-3 xl:gap-4 xl:grid-cols-[1fr_auto_1fr]">
           {/* Logo */}
-          <div className="flex-shrink-0">
+          <div className="w-fit flex-shrink-0">
             <Link
               href="/"
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
@@ -42,7 +42,7 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden items-center justify-self-center gap-4 whitespace-nowrap lg:flex xl:gap-6">
+          <div className="hidden items-center justify-self-center gap-3 whitespace-nowrap lg:flex xl:gap-6">
             <Link href="/#features"
               className="text-sm font-medium text-body hover:text-accent transition-colors"
             >

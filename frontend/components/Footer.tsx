@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const PRODUCT_LINKS = [
-  { label: "Try Demo", href: "/#experiment" },
+  { label: "Try Demo", href: "/models#model-evidence" },
   { label: "Compare Models", href: "/models" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Features", href: "/#features" },

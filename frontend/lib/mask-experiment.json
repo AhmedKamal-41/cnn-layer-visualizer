@@ -1,0 +1,20 @@
+{
+  "model": "ResNet-50",
+  "weights": "IMAGENET1K_V2",
+  "targetClass": "tabby",
+  "originalScore": 0.25125613808631897,
+  "imageSize": 224,
+  "maskSize": 56,
+  "regions": {
+    "face": {
+      "left": 78,
+      "top": 42,
+      "score": 0.2742796540260315
+    },
+    "background": {
+      "left": 3,
+      "top": 118,
+      "score": 0.24825584888458252
+    }
+  }
+}

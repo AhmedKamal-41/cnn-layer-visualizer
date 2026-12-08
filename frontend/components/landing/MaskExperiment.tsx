@@ -54,11 +54,11 @@ export default function MaskExperiment() {
   }
 
   return (
-    <section id="experiment" aria-labelledby="experiment-title" className="scroll-mt-16 border-b border-accent-line bg-gradient-to-br from-surface via-tint/60 to-tint px-4 py-8 text-ink sm:px-8 sm:py-14">
+    <section id="experiment" aria-labelledby="experiment-title" className="scroll-mt-16 border-b border-analysis/25 bg-gradient-to-br from-analysis-tint via-surface to-tint px-4 py-8 text-ink sm:px-8 sm:py-14">
       <div className="mx-auto max-w-5xl">
         <div className="grid gap-6 sm:grid-cols-[1.15fr_1fr] sm:items-center sm:gap-x-12">
           <div>
-            <p className="mb-3 text-sm font-semibold text-accent">{primary.name} · ImageNet</p>
+            <p className="mb-3 text-sm font-semibold text-analysis">{primary.name} · ImageNet</p>
             <h1 id="experiment-title" className="max-w-xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Which part of this photo changes the prediction more?</h1>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">The model’s first guess is “{targetClass}.” Pick the region you think will change its score more when covered.</p>
           </div>
@@ -124,7 +124,7 @@ export default function MaskExperiment() {
             </div>
             <div id="experiment-heatmap" hidden={!heatmap}>
               {heatmap && (
-                <figure className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-canvas p-3">
+                <figure className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-copper-tint p-3">
                   <Image src={overlay} alt="Grad-CAM overlay for the original tabby prediction" width={imageSize} height={imageSize} unoptimized className="w-36 rounded-lg" />
                   <figcaption className="max-w-sm text-sm text-body">Grad-CAM on the original photo. Warmer regions contributed more strongly to the model’s “{targetClass}” score in its last convolutional layer.</figcaption>
                 </figure>

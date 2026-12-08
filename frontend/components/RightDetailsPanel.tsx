@@ -29,7 +29,7 @@ export default function RightDetailsPanel({ job, selectedStage }: RightDetailsPa
                   key={pred.class_id || index}
                   className={`p-3 rounded-lg border ${
                     index === 0
-                      ? 'bg-tint border-accent-line'
+                      ? 'bg-analysis-tint border-analysis/35'
                       : 'bg-canvas border-line'
                   }`}
                 >

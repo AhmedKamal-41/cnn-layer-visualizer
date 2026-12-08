@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function ModelsDashboardPromo() {
   return (
-    <section className="border-y border-line bg-gradient-to-br from-canvas via-surface to-canvas py-16">
+    <section className="border-y border-line bg-gradient-to-br from-canvas via-surface to-analysis-tint py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-5">
 

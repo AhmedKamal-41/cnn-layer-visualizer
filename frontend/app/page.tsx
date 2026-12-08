@@ -11,6 +11,7 @@ import { createJob, getModels, Model } from '@/lib/api'
 const HOW_STEPS = [
   {
     title: 'Upload Image',
+    iconTone: 'bg-tint text-accent',
     desc: 'Upload any image you want to analyze.',
     icon: (
       <svg className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.75}>
@@ -24,6 +25,7 @@ const HOW_STEPS = [
   },
   {
     title: 'CNN Processing',
+    iconTone: 'bg-analysis-tint text-analysis',
     desc: 'The CNN extracts features through multiple layers.',
     icon: (
       <svg className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.75}>
@@ -37,6 +39,7 @@ const HOW_STEPS = [
   },
   {
     title: 'Visualization',
+    iconTone: 'bg-copper-tint text-copper',
     desc: 'Explore feature maps and Grad-CAM heatmaps.',
     icon: (
       <svg className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.75}>
@@ -49,6 +52,7 @@ const HOW_STEPS = [
   },
   {
     title: 'Prediction',
+    iconTone: 'bg-analysis-tint text-analysis',
     desc: 'View the final prediction with confidence scores.',
     icon: (
       <svg className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.75}>
@@ -140,11 +144,11 @@ export default function Home() {
             <div className="flex flex-col gap-10 md:hidden">
               {HOW_STEPS.map((step, idx) => (
                 <div key={step.title} className="flex gap-4">
-                  <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-action text-white shadow-lg">
+                  <div className={`flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full ${step.iconTone}`}>
                     {step.icon}
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">Step {idx + 1}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">Step {idx + 1}</p>
                     <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
                     <p className="mt-1 text-base leading-relaxed text-muted">{step.desc}</p>
                   </div>
@@ -155,10 +159,10 @@ export default function Home() {
             <div className="hidden md:flex md:items-start md:justify-between md:gap-2">
               {HOW_STEPS.flatMap((step, idx) => [
                 <div key={step.title} className="flex min-w-0 flex-1 flex-col items-center px-1 text-center">
-                  <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-action text-white shadow-lg">
+                  <div className={`mb-4 flex h-20 w-20 items-center justify-center rounded-full ${step.iconTone}`}>
                     {step.icon}
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-accent">Step {idx + 1}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Step {idx + 1}</p>
                   <h3 className="mt-1 text-lg font-semibold text-ink">{step.title}</h3>
                   <p className="mt-2 text-base leading-relaxed text-muted">{step.desc}</p>
                 </div>,
@@ -218,8 +222,8 @@ export default function Home() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
-                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-copper-tint">
+                  <svg className="h-6 w-6 text-copper" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <defs>
                       <linearGradient id="heatmapGradCard" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
@@ -244,7 +248,7 @@ export default function Home() {
                 <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-canvas p-4">
                   <div className="flex h-full flex-col justify-center gap-2">
                     <div className="h-2.5 w-full max-w-full rounded bg-track">
-                      <div className="h-full w-[94%] rounded bg-action" />
+                      <div className="h-full w-[94%] rounded bg-analysis" />
                     </div>
                     <div className="h-2.5 w-full max-w-full rounded bg-track">
                       <div className="h-full w-[4%] rounded bg-violet-500" />
@@ -254,8 +258,8 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-tint">
-                  <svg className="h-6 w-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-analysis-tint">
+                  <svg className="h-6 w-6 text-analysis" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"

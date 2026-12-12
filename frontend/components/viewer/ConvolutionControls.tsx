@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getImageUrl, type FilterSheet } from '@/lib/api'
 
-export const navButton = 'min-h-10 rounded-lg border border-outline bg-surface px-3 text-sm font-medium text-ink hover:bg-inset disabled:cursor-not-allowed disabled:opacity-40'
+export const navButton = 'min-h-9 rounded-lg border border-outline bg-surface px-2.5 text-sm font-medium text-ink hover:bg-inset disabled:cursor-not-allowed disabled:opacity-40'
 
 export function JumpControl({ label, index, count, onJump }: {
   label: string
@@ -21,7 +21,7 @@ export function JumpControl({ label, index, count, onJump }: {
         {label}
         <input type="number" inputMode="numeric" name="number" min={1} max={count}
           step={1} required value={number} onChange={event => setNumber(event.target.value)} aria-label={`Jump to ${label.toLowerCase()}`}
-          className="min-h-10 w-[4.8rem] rounded-lg border border-outline bg-surface px-2 text-sm font-normal tabular-nums" />
+          className="min-h-9 w-[4rem] rounded-lg border border-outline bg-surface px-2 text-sm font-normal tabular-nums" />
       </label>
       <span className="text-sm text-muted">of {count}</span>
       <button type="submit" aria-label={`Go to ${label.toLowerCase()}`} className={navButton}>Go</button>
@@ -60,9 +60,9 @@ export function Preview({ label, caption, url, sheet, tile = 0, pixelated = fals
           />
         )}
       </div>
-      <figcaption className="mt-2">
+      <figcaption className="mt-1">
         <strong className="block text-sm font-semibold text-ink">{label}</strong>
-        <span className="block text-xs leading-relaxed text-muted">{caption}</span>
+        <span className="block text-xs leading-snug text-muted">{caption}</span>
       </figcaption>
     </figure>
   )

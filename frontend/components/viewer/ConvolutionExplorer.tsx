@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult } from '@/lib/api'
 import ConvolutionChannelSteps from './ConvolutionChannelSteps'
 import { JumpControl, navButton, Preview } from './ConvolutionControls'
+import styles from './ConvolutionExplorer.module.css'
 
 const positions = [
   'upper left', 'upper center', 'upper right',
@@ -19,7 +20,7 @@ function responseDescription(layer: ConvolutionLayer, filterIndex: number) {
     return `This filter produced one ${sign} value for the whole feature map.`
   }
   if (Math.abs(peak) === 10) return `This filter produced the same ${sign} response across the entire map.`
-  const location = `The strongest response was ${sign} and occurred in the ${positions[Math.abs(peak) - 1]} of the map.`
+  const location = `The strongest response was ${sign} in the ${positions[Math.abs(peak) - 1]}.`
   const area = layer.strong_area_percent?.[filterIndex]
   if (area == null) return location
   const fraction = area === 0 ? 'Less than 1%' : `About ${area}%`
@@ -39,23 +40,23 @@ function FilterResult({ data, layer, filterIndex, originalUrl }: {
     || layer.response_sheet.tile_width < layer.output_size[1]
   return (
     <>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
-        <Preview label="Image the model saw" caption="Original model input crop" url={data.input_url} />
-        <Preview label="Combined filter result" caption={`${layer.output_size.join(' × ')} output before activation`}
+      <div className={styles.previewPair}>
+        <Preview label="Input image" caption="Model input crop" url={data.input_url} />
+        <Preview label="Combined filter result" caption={`${layer.output_size.join(' × ')} before activation`}
           url={layer.response_sheet.url} sheet={layer.response_sheet} tile={filterIndex} />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">
-        Gray is zero. Lighter areas show positive responses and darker areas show negative responses on this filter’s scale.
-        {pooled && ' The preview averages nearby values. The peak is measured at full resolution.'}
+      <p className="mt-2 text-xs leading-snug text-muted">
+        Gray is zero. Lighter is positive, darker is negative.
+        {pooled && ' Nearby values are averaged for display. The peak is measured at full resolution.'}
       </p>
-      {originalUrl && <a className="mt-2 inline-block text-xs font-medium text-accent underline" href={getImageUrl(originalUrl)} target="_blank" rel="noreferrer">View uncropped image</a>}
+      {originalUrl && <a className="mt-1 inline-block text-xs font-medium text-accent underline" href={getImageUrl(originalUrl)} target="_blank" rel="noreferrer">View uncropped image</a>}
 
       {(interpretation || layer.kernel_sheet) && (
-        <details className="mt-4 rounded-lg border border-line bg-surface px-3 py-2">
+        <details className="mt-2">
           <summary className="cursor-pointer text-sm font-medium text-accent">
             {interpretation?.reference_url ? 'View weights and reference comparison' : 'View learned weights'}
           </summary>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className={`mt-2 ${styles.previewPair}`}>
             {interpretation ? <Preview label="Learned RGB weights" caption={`${kernelSize} color kernel · gray is zero`}
               url={interpretation.kernel_url} pixelated />
               : layer.kernel_sheet && <Preview label="Learned weights" caption={strongestInput == null
@@ -85,7 +86,7 @@ function ReferenceShortcuts({ layer, onJump }: { layer: ConvolutionLayer; onJump
   })
   if (!matches.size) return null
   return (
-    <details className="mt-3">
+    <details className="mt-1.5">
       <summary className="cursor-pointer text-xs font-medium text-accent">Jump to a reference match</summary>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {Array.from(matches.entries()).sort((a, b) => a[1].index - b[1].index).map(([label, match]) => (
@@ -120,33 +121,40 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
     : `This filter combines a ${layer.kernel_size.join(' × ')} patch from ${inputDescription} at each position.`)
 
   return (
-    <div className="mt-4 border-t border-line pt-4">
-      <p className="text-xs font-semibold text-analysis">Filter {filterIndex + 1} of {layer.output_channels}</p>
-      <h3 className="mt-1 text-lg font-semibold tracking-tight text-ink">{title}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-body">
-        {description}
-        {strongestInput != null && (inputCount === 1
-          ? ` Its input is layer channel ${strongestInput + 1}.`
-          : ` Its weights are strongest overall on input channel ${strongestInput + 1}.`)}
-      </p>
-      <p className="mt-3 border-l-2 border-analysis pl-3 text-sm leading-relaxed text-ink">
-        <strong>On this image</strong><br />{responseDescription(layer, filterIndex)}
-      </p>
-      {layer.channel_steps ? (
-        <button type="button" aria-expanded={showChannels} aria-controls="filter-channel-steps"
-          className="mt-4 min-h-10 rounded-lg border border-accent-line bg-surface px-3 text-sm font-semibold text-accent hover:bg-tint"
-          onClick={toggleChannels}>
-          {showChannels ? '← Back to filter result' : `See channel steps (${inputCount})`}
-        </button>
-      ) : (
-        <p className="mt-3 text-xs text-muted">
-          <a className="font-medium text-accent underline" href="/#get-started">Run a new analysis</a> to see individual channel contributions.
+    <div className={`${styles.filterBody} mt-2.5 border-t border-line pt-3`}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="text-xs font-semibold text-analysis">Filter {filterIndex + 1} of {layer.output_channels}</p>
+          {layer.channel_steps && (
+            <button type="button" aria-expanded={showChannels} aria-controls="filter-channel-steps"
+              className="min-h-9 rounded-lg border border-accent-line bg-surface px-3 text-sm font-semibold text-accent hover:bg-tint"
+              onClick={toggleChannels}>
+              {showChannels ? '← Back to filter result' : `See channel steps (${inputCount})`}
+            </button>
+          )}
+        </div>
+        <h3 className="mt-1 text-lg font-semibold tracking-tight text-ink">{title}</h3>
+        <p className="mt-1 text-sm leading-snug text-body">
+          {description}
+          {strongestInput != null && (inputCount === 1
+            ? ` Its input is layer channel ${strongestInput + 1}.`
+            : ` Its weights are strongest overall on input channel ${strongestInput + 1}.`)}
         </p>
-      )}
-      <div id="filter-channel-steps" hidden={!showChannels}>
-        {showChannels && <ConvolutionChannelSteps jobId={jobId} layerIndex={layerIndex} filterIndex={filterIndex} layer={layer} />}
+        <p className="mt-2.5 border-l-2 border-analysis pl-2.5 text-sm leading-snug text-ink">
+          <strong>On this image</strong><br />{responseDescription(layer, filterIndex)}
+        </p>
+        {!layer.channel_steps && (
+          <p className="mt-3 text-xs text-muted">
+            <a className="font-medium text-accent underline" href="/#get-started">Run a new analysis</a> to see individual channel contributions.
+          </p>
+        )}
       </div>
-      {!showChannels && <FilterResult data={data} layer={layer} filterIndex={filterIndex} originalUrl={originalUrl} />}
+      <div className="min-w-0">
+        <div id="filter-channel-steps" hidden={!showChannels}>
+          {showChannels && <ConvolutionChannelSteps jobId={jobId} layerIndex={layerIndex} filterIndex={filterIndex} layer={layer} />}
+        </div>
+        {!showChannels && <FilterResult data={data} layer={layer} filterIndex={filterIndex} originalUrl={originalUrl} />}
+      </div>
     </div>
   )
 }
@@ -166,7 +174,7 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
   const atLayerStart = filterIndex === 0
   const atLayerEnd = filterIndex === layer.output_channels - 1
   const atLastFilter = atLayerEnd && layerIndex === layers.length - 1
-  const primaryButton = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-action px-3 text-sm font-semibold text-white hover:bg-action-hover'
+  const primaryButton = 'inline-flex min-h-9 items-center justify-center rounded-lg bg-action px-3 text-sm font-semibold text-white hover:bg-action-hover'
 
   function selectFilter(nextLayer: number, nextFilter: number) {
     setLayerIndex(nextLayer)
@@ -186,28 +194,28 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
 
   return (
     <section id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
-      className="scroll-mt-20 w-full rounded-2xl border border-line bg-canvas p-4 text-left sm:p-5">
+      className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
       <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>
-      <p className="mt-1 text-sm text-muted">Layers follow the model’s execution order. Within a layer, each filter produces one output channel. Browse them in channel order.</p>
+      <p className={`${styles.intro} text-sm text-muted`}>Layers follow execution order. Each filter produces one output channel.</p>
 
-      <label className="mt-4 block text-xs font-semibold text-body">
-        Convolution layer
-        <select className="mt-1 block min-h-10 w-full rounded-lg border border-outline bg-surface px-3 text-sm font-normal text-ink"
-          value={layerIndex} onChange={event => selectFilter(Number(event.target.value), 0)}>
-          {layers.map((item, index) => <option key={index} value={index}>{index + 1} of {layers.length} · {item.name}</option>)}
-        </select>
-      </label>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className={`${styles.toolbar} mt-2.5`}>
+        <label className={`${styles.layerPicker} text-sm font-semibold text-body`}>
+          Layer
+          <select aria-label="Convolution layer" className="min-h-9 min-w-0 flex-1 rounded-lg border border-outline bg-surface px-2 text-sm font-normal text-ink"
+            value={layerIndex} onChange={event => selectFilter(Number(event.target.value), 0)}>
+            {layers.map((item, index) => <option key={index} value={index}>{index + 1} of {layers.length} · {item.name}</option>)}
+          </select>
+        </label>
         <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.output_channels} onJump={index => selectFilter(layerIndex, index)} />
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={navButton} disabled={layerIndex === 0 && atLayerStart}
+          <button type="button" className={`${navButton} min-w-9`} disabled={layerIndex === 0 && atLayerStart}
             onClick={previous} aria-label={atLayerStart && layerIndex > 0 ? 'Previous layer, last filter' : 'Previous filter'}>
-            {atLayerStart && layerIndex > 0 ? '← Previous layer' : '← Previous filter'}
+            ←<span className={styles.directionLabel}> {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}</span>
           </button>
           {atLastFilter ? <a href="#prediction-results" className={primaryButton}>View prediction results →</a>
-            : <button type="button" className={primaryButton} onClick={next}
+            : <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
               aria-label={atLayerEnd ? 'Next layer, first filter' : 'Next filter'}>
-              {atLayerEnd ? 'Next layer →' : 'Next filter →'}
+              <span className={styles.directionLabel}>{atLayerEnd ? 'Next layer' : 'Next filter'} </span>→
             </button>}
         </div>
       </div>

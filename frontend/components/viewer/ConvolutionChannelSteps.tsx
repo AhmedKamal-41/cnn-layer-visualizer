@@ -45,8 +45,8 @@ function ChannelPreviews({ jobId, layerIndex, filterIndex, channelIndex, layer }
   const color = layer.interpretations && colors[step.input_channel]
   const biasDescription = step.bias === 0 ? 'This filter has zero bias.' : `The filter also adds a bias of ${Number(step.bias.toPrecision(4))}.`
   return (
-    <div className="mt-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>figure:last-child]:col-span-2 sm:[&>figure:last-child]:col-span-1">
+    <div className="mt-2.5">
+      <div className="grid max-w-md grid-cols-3 gap-2">
         <Preview label={color ? `${color} input` : `Layer input ${inputNumber}`}
           caption={color ? 'Normalized color values' : 'Feature map entering this layer'}
           url={step.input_png} pixelated />
@@ -55,10 +55,10 @@ function ChannelPreviews({ jobId, layerIndex, filterIndex, channelIndex, layer }
         <Preview label="Channel contribution" caption="Signed response from this input alone"
           url={step.contribution_png} pixelated />
       </div>
-      <p className="mt-3 text-sm leading-relaxed text-body">
+      <p className="mt-2 text-sm leading-snug text-body">
         The filter adds its channel contributions at each position. {biasDescription}
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-muted">
+      <p className="mt-1 text-xs leading-snug text-muted">
         Each preview has its own scale. Gray is zero, lighter values are positive and darker values are negative.
         Larger maps are averaged for display.
       </p>
@@ -74,15 +74,15 @@ export default function ConvolutionChannelSteps({ jobId, layerIndex, filterIndex
   const group = Math.floor(filterIndex / (layer.output_channels / layer.groups))
   const first = group * count + 1
   return (
-    <section aria-label="Channel steps" className="mt-4 rounded-xl border border-accent-line bg-surface p-3 sm:p-4">
+    <section aria-label="Channel steps" className="rounded-xl border border-accent-line bg-surface p-2.5">
       <h4 className="text-base font-semibold text-ink">Channel steps</h4>
-      <p className="mt-1 text-sm text-body">
+      <p className="text-sm leading-snug text-body">
         {layer.groups > 1 ? count === 1
           ? `This filter connects only to layer input ${first}.`
           : `This filter connects to layer inputs ${first} through ${first + count - 1}. Step through them in order.`
           : 'Follow one input through its weights to see what it contributes to the filter result.'}
       </p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
         {count > 1 ? <>
           <JumpControl label="Channel" index={channelIndex} count={count} onJump={setChannelIndex} />
           <div className="flex gap-1.5">

@@ -132,7 +132,7 @@ function JobViewer({ jobId }: { jobId: string }) {
               predictionProb={topPrediction?.prob}
             />
             {convolution?.layers.length ? (
-              <a href="#convolution-explorer" className="mx-4 mb-3 inline-flex min-h-10 items-center rounded-lg border border-outline bg-canvas px-3 text-sm font-semibold text-accent hover:bg-tint">
+              <a href="#convolution-filter-guide" className="mx-4 mb-3 inline-flex min-h-10 items-center rounded-lg border border-outline bg-canvas px-3 text-sm font-semibold text-accent hover:bg-tint">
                 Explore convolution filters
               </a>
             ) : null}

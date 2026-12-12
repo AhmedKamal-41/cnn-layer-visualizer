@@ -65,6 +65,13 @@ interface FilterInterpretation {
   similarity?: number | null
 }
 
+export interface FilterGroup {
+  label: string
+  explanation: string
+  kind: 'reference' | 'learned' | 'operation'
+  filter_indices: number[]
+}
+
 export interface ConvolutionLayer {
   name: string
   input_channels: number
@@ -79,11 +86,13 @@ export interface ConvolutionLayer {
   peak_regions: number[]
   strong_area_percent?: number[] | null
   interpretations?: FilterInterpretation[] | null
+  filter_groups?: FilterGroup[] | null
 }
 
 export interface ConvolutionResult {
   input_url: string
   layers: ConvolutionLayer[]
+  reference_guide?: { label: string; explanation: string }[] | null
 }
 
 export interface ConvolutionChannelStep {

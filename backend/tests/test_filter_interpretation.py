@@ -10,11 +10,17 @@ from app.inspect.filter_interpretation import _describe_kernel, save_filter_inte
 
 SMOOTH = np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]], dtype=np.float32)
 SOBEL_X = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float32)
+PREWITT_X = np.array([[-1, 0, 1]] * 3, dtype=np.float32)
+SCHARR_X = np.array([[-3, 0, 3], [-10, 0, 10], [-3, 0, 3]], dtype=np.float32)
 
 
 @pytest.mark.parametrize(("pattern", "expected"), [
     (SOBEL_X, "Sobel X"),
     (SOBEL_X.T, "Sobel Y"),
+    (PREWITT_X, "Prewitt X"),
+    (PREWITT_X.T, "Prewitt Y"),
+    (SCHARR_X, "Scharr X"),
+    (SCHARR_X.T, "Scharr Y"),
     (SMOOTH, "Gaussian"),
     (np.ones((3, 3)), "averaging"),
 ])
@@ -33,6 +39,14 @@ def test_ambiguous_kernel_and_zero_kernel_receive_no_classical_name():
     for kernel in (weights, np.zeros_like(weights)):
         _, _, score, fitted = _describe_kernel(kernel)
         assert score is None and fitted is None
+
+
+def test_tied_edge_references_describe_direction_without_naming_a_specific_operator():
+    edge = SOBEL_X / np.linalg.norm(SOBEL_X) + PREWITT_X / np.linalg.norm(PREWITT_X)
+    weights = np.stack([edge, edge, edge])
+    label, _, _, _ = _describe_kernel(weights)
+    assert "vertical" in label.lower()
+    assert all(name not in label for name in ("Sobel", "Prewitt", "Scharr"))
 
 
 def test_weighted_color_contrast_does_not_become_grayscale():

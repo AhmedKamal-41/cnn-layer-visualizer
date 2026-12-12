@@ -49,6 +49,11 @@ def test_gateway_can_reopen_real_inference_and_serve_worker_images(
         results = returning.get(f"/api/v1/jobs/{job_id}").json()
         assert results["status"] == "succeeded"
         assert results["job_id"] == job_id
+        convolution = results["convolution"]
+        assert any("Sobel" in ref["label"] for ref in convolution["reference_guide"])
+        for layer in convolution["layers"]:
+            indices = [i for group in layer["filter_groups"] for i in group["filter_indices"]]
+            assert sorted(indices) == list(range(layer["output_channels"]))
         assert returning.get(results["input"]["image_url"]).content == sample_image_bytes
         overlay = results["gradcam"]["classes"][0]["overlays"][0]["url"]
         image = returning.get(overlay)
@@ -97,5 +102,8 @@ def test_saved_job_without_channel_steps_can_still_show_its_results(
     ).json()
     worker_service.run_one()
     path = f"/api/v1/jobs/{job['job_id']}"
-    assert client.get(path).json()["prediction"]["topk"][0]["class_name"] == "tabby"
+    result = client.get(path).json()
+    assert result["prediction"]["topk"][0]["class_name"] == "tabby"
+    assert result["convolution"].get("reference_guide") is None
+    assert result["convolution"]["layers"][0].get("filter_groups") is None
     assert client.get(f"{path}/convolutions/0/filters/0/channels/0").status_code == 404

@@ -74,6 +74,57 @@ def test_hooks_removed_if_forward_fails(tmp_path):
     assert not model._forward_hooks
 
 
+def test_layer_guide_measures_all_connected_weights_and_covers_every_filter(tmp_path):
+    stem = nn.Conv2d(3, 4, 3, padding=1, bias=False)
+    grouped = nn.Conv2d(4, 4, 3, groups=2, padding=1, bias=False)
+    depthwise = nn.Conv2d(4, 4, 3, groups=4, padding=1, bias=False)
+    pointwise = nn.Conv2d(4, 3, 1, bias=False)
+    model = nn.Sequential(stem, grouped, depthwise, pointwise)
+    sobel = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=torch.float32)
+    gaussian = torch.tensor([[1, 2, 1], [2, 4, 2], [1, 2, 1]], dtype=torch.float32)
+    image = torch.rand(1, 3, 7, 7, generator=torch.Generator().manual_seed(15))
+    with torch.no_grad():
+        stem.weight.copy_(gaussian)
+        grouped.weight[0].copy_(sobel)
+        # The strongest slice matches Sobel X exactly, but the second slice
+        # accounts for almost half the energy and detects the opposite axis.
+        grouped.weight[1, 0].copy_(sobel)
+        grouped.weight[1, 1].copy_(0.95 * sobel.T)
+        grouped.weight[2, 0].copy_(gaussian)
+        grouped.weight[2, 1].copy_(-gaussian)
+        grouped.weight[3].zero_()
+        depthwise.weight.copy_(sobel.T)
+        pointwise.weight.fill_(0.25)
+        expected = model(image)
+        with capture_convolutions(
+            model, image, {"mean": [0] * 3, "std": [1] * 3}, "guide", tmp_path,
+        ) as capture:
+            assert torch.equal(model(image), expected)
+
+    guide = {reference["label"] for reference in capture["reference_guide"]}
+    by_layer = []
+    for layer in capture["layers"]:
+        by_filter = {}
+        for group in layer["filter_groups"]:
+            assert group["explanation"] and group["filter_indices"]
+            if group["kind"] == "reference":
+                assert group["label"] in guide
+            for index in group["filter_indices"]:
+                assert index not in by_filter
+                by_filter[index] = group
+        assert sorted(by_filter) == list(range(layer["output_channels"]))
+        by_layer.append(by_filter)
+
+    rgb, grouped_result, depth_result, point_result = by_layer
+    assert all(group["kind"] == "reference" and "Gaussian" in group["label"] for group in rgb.values())
+    assert grouped_result[0]["kind"] == "reference" and "Sobel X" in grouped_result[0]["label"]
+    assert grouped_result[1]["kind"] != "reference"
+    assert grouped_result[2]["kind"] == "reference" and "Gaussian" in grouped_result[2]["label"]
+    assert grouped_result[3]["kind"] != "reference"
+    assert all(group["kind"] == "reference" and "Sobel Y" in group["label"] for group in depth_result.values())
+    assert all(group["kind"] == "operation" for group in point_result.values())
+
+
 def preview_pixels(data_url):
     prefix, encoded = data_url.split(",", 1)
     assert prefix == "data:image/png;base64"

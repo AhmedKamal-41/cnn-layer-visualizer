@@ -3,9 +3,10 @@
 import asyncio
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Path, Request, UploadFile
 
 from app.core.config import settings
+from app.inspect.channel_steps import render_channel_step
 from app.jobs.comparison import Comparison
 from app.jobs.models import (
     CAMInfo,
@@ -270,6 +271,23 @@ async def get_job_status(job_id: str):
     )
 
     return response
+
+
+@router.get("/jobs/{job_id}/convolutions/{layer_index}/filters/{filter_index}/channels/{channel_index}")
+def get_channel_step(
+    job_id: str,
+    layer_index: int = Path(ge=0, le=2**31 - 1),
+    filter_index: int = Path(ge=0, le=2**31 - 1),
+    channel_index: int = Path(ge=0, le=2**31 - 1),
+):
+    """Inspect one connected channel, numbered within its convolution group."""
+    if not job_service.store.has_assets(job_id):
+        raise HTTPException(status_code=404, detail="This analysis is unavailable or has expired.")
+    try:
+        directory = job_service.storage_dir / job_id / "convolution"
+        return render_channel_step(directory, layer_index, filter_index, channel_index)
+    except (FileNotFoundError, IndexError):
+        raise HTTPException(status_code=404, detail="This channel step is unavailable for this analysis.")
 
 
 @router.get("/jobs/{job_id}/comparison", response_model=Comparison)

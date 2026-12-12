@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
+from app.inspect.channel_steps import release_unused_weights
 from app.jobs.comparison import Comparison
 from app.jobs.models import JobRecord
 
@@ -193,3 +194,4 @@ class JobStore:
                 except ValueError:
                     continue
                 self.remove_partial_artifacts(path.name)
+            release_unused_weights(self.storage_dir)

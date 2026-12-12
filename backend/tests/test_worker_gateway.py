@@ -1,11 +1,11 @@
 import httpx
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 
 from app.api.v1.routes import router
 from app.gateway import create_gateway
 from app.jobs.pipeline import run_inference
+from app.local_app import JobArtifacts
 
 
 def test_gateway_can_reopen_real_inference_and_serve_worker_images(
@@ -13,7 +13,8 @@ def test_gateway_can_reopen_real_inference_and_serve_worker_images(
 ):
     worker = FastAPI()
     worker.include_router(router, prefix="/api/v1")
-    worker.mount("/static", StaticFiles(directory=tmp_path / "assets", check_dir=False))
+    monkeypatch.setattr("app.local_app.job_service", worker_service)
+    worker.mount("/static", JobArtifacts(directory=tmp_path / "assets", check_dir=False))
     transport = httpx.ASGITransport(app=worker)
     stages = []
 
@@ -54,6 +55,16 @@ def test_gateway_can_reopen_real_inference_and_serve_worker_images(
         assert image.status_code == 200
         assert image.headers["content-type"].startswith("image/")
         assert len(image.content) > 0
+        channel_path = f"/api/v1/jobs/{job_id}/convolutions/0/filters/0/channels"
+        for channel in (0, 2):
+            selection = returning.get(f"{channel_path}/{channel}")
+            assert selection.status_code == 200
+            detail = selection.json()
+            assert detail["input_channel"] == channel
+            assert detail["contribution_png"].startswith("data:image/png;base64,")
+        assert returning.get(f"{channel_path}/3").status_code == 404
+        raw_input = f"/static/{job_id}/convolution/channel-data/0/input.npy"
+        assert returning.get(raw_input).status_code == 404
 
 
 def test_gateway_reports_temporary_worker_outage():
@@ -65,3 +76,26 @@ def test_gateway_reports_temporary_worker_outage():
         result = client.get("/api/v1/jobs/a-known-job")
         assert result.status_code == 503
         assert "retry-after" in result.headers
+
+
+def test_saved_job_without_channel_steps_can_still_show_its_results(
+    client, worker_service, saved_inference, sample_image_bytes, inference_result,
+):
+    inference_result.assets_manifest["convolution"] = {
+        "input_url": "/static/old-crop.png",
+        "layers": [{
+            "name": "conv1", "input_channels": 3, "output_channels": 1, "groups": 1,
+            "kernel_size": [1, 1], "output_size": [1, 1], "peak_regions": [0],
+            "response_sheet": {"url": "/static/old-response.png", "columns": 1,
+                               "rows": 1, "tile_width": 1, "tile_height": 1},
+        }],
+    }
+    job = client.post(
+        "/api/v1/jobs",
+        files={"image": ("photo.png", sample_image_bytes, "image/png")},
+        data={"model_id": "resnet18"},
+    ).json()
+    worker_service.run_one()
+    path = f"/api/v1/jobs/{job['job_id']}"
+    assert client.get(path).json()["prediction"]["topk"][0]["class_name"] == "tabby"
+    assert client.get(f"{path}/convolutions/0/filters/0/channels/0").status_code == 404

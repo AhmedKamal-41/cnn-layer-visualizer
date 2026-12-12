@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult } from '@/lib/api'
 import ConvolutionChannelSteps from './ConvolutionChannelSteps'
+import ConvolutionFilterGuide from './ConvolutionFilterGuide'
 import { JumpControl, navButton, Preview } from './ConvolutionControls'
 import styles from './ConvolutionExplorer.module.css'
 
@@ -111,12 +112,13 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
 }) {
   const layer = data.layers[layerIndex]
   const interpretation = layer.interpretations?.[filterIndex]
+  const group = layer.filter_groups?.find(item => item.filter_indices.includes(filterIndex))
   const inputCount = layer.input_channels / layer.groups
   const strongestInput = layer.kernel_inputs?.[filterIndex]
   const pointwise = layer.kernel_size.every(side => side === 1)
   const inputDescription = `${inputCount} input ${inputCount === 1 ? 'channel' : 'channels'}`
-  const title = interpretation?.label ?? (pointwise ? 'Pointwise channel weighting' : 'Learned spatial filter')
-  const description = interpretation?.explanation ?? (pointwise
+  const title = interpretation?.label ?? group?.label ?? (pointwise ? 'Pointwise channel weighting' : 'Learned spatial filter')
+  const description = interpretation?.explanation ?? group?.explanation ?? (pointwise
     ? `This filter weights ${inputDescription} at each position.`
     : `This filter combines a ${layer.kernel_size.join(' × ')} patch from ${inputDescription} at each position.`)
 
@@ -170,6 +172,7 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
     layer.name === stagePath || (stagePath && layer.name.startsWith(stagePath + '.')))))
   const [filterIndex, setFilterIndex] = useState(0)
   const [showChannels, setShowChannels] = useState(false)
+  const explorerRef = useRef<HTMLElement>(null)
   const layer = layers[layerIndex]
   const atLayerStart = filterIndex === 0
   const atLayerEnd = filterIndex === layer.output_channels - 1
@@ -180,6 +183,14 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
     setLayerIndex(nextLayer)
     setFilterIndex(nextFilter)
     setShowChannels(false)
+  }
+
+  function openGuideExample(nextLayer: number, nextFilter: number) {
+    selectFilter(nextLayer, nextFilter)
+    requestAnimationFrame(() => {
+      explorerRef.current?.focus({ preventScroll: true })
+      explorerRef.current?.scrollIntoView({ block: 'start' })
+    })
   }
 
   function previous() {
@@ -193,39 +204,42 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
   }
 
   return (
-    <section id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
-      className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
-      <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>
-      <p className={`${styles.intro} text-sm text-muted`}>Layers follow execution order. Each filter produces one output channel.</p>
+    <div className="w-full space-y-3">
+      <ConvolutionFilterGuide data={data} layerIndex={layerIndex} onSelectFilter={openGuideExample} />
+      <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
+        className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
+        <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>
+        <p className={`${styles.intro} text-sm text-muted`}>Layers follow execution order. Each filter produces one output channel.</p>
 
-      <div className={`${styles.toolbar} mt-2.5`}>
-        <label className={`${styles.layerPicker} text-sm font-semibold text-body`}>
-          Layer
-          <select aria-label="Convolution layer" className="min-h-9 min-w-0 flex-1 rounded-lg border border-outline bg-surface px-2 text-sm font-normal text-ink"
-            value={layerIndex} onChange={event => selectFilter(Number(event.target.value), 0)}>
-            {layers.map((item, index) => <option key={index} value={index}>{index + 1} of {layers.length} · {item.name}</option>)}
-          </select>
-        </label>
-        <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.output_channels} onJump={index => selectFilter(layerIndex, index)} />
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={`${navButton} min-w-9`} disabled={layerIndex === 0 && atLayerStart}
-            onClick={previous} aria-label={atLayerStart && layerIndex > 0 ? 'Previous layer, last filter' : 'Previous filter'}>
-            ←<span className={styles.directionLabel}> {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}</span>
-          </button>
-          {atLastFilter ? <a href="#prediction-results" className={primaryButton}>View prediction results →</a>
-            : <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
-              aria-label={atLayerEnd ? 'Next layer, first filter' : 'Next filter'}>
-              <span className={styles.directionLabel}>{atLayerEnd ? 'Next layer' : 'Next filter'} </span>→
-            </button>}
+        <div className={`${styles.toolbar} mt-2.5`}>
+          <label className={`${styles.layerPicker} text-sm font-semibold text-body`}>
+            Layer
+            <select aria-label="Convolution layer" className="min-h-9 min-w-0 flex-1 rounded-lg border border-outline bg-surface px-2 text-sm font-normal text-ink"
+              value={layerIndex} onChange={event => selectFilter(Number(event.target.value), 0)}>
+              {layers.map((item, index) => <option key={index} value={index}>{index + 1} of {layers.length} · {item.name}</option>)}
+            </select>
+          </label>
+          <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.output_channels} onJump={index => selectFilter(layerIndex, index)} />
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className={`${navButton} min-w-9`} disabled={layerIndex === 0 && atLayerStart}
+              onClick={previous} aria-label={atLayerStart && layerIndex > 0 ? 'Previous layer, last filter' : 'Previous filter'}>
+              ←<span className={styles.directionLabel}> {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}</span>
+            </button>
+            {atLastFilter ? <a href="#prediction-results" className={primaryButton}>View prediction results →</a>
+              : <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
+                aria-label={atLayerEnd ? 'Next layer, first filter' : 'Next filter'}>
+                <span className={styles.directionLabel}>{atLayerEnd ? 'Next layer' : 'Next filter'} </span>→
+              </button>}
+          </div>
         </div>
-      </div>
-      <ReferenceShortcuts key={layerIndex} layer={layer} onJump={index => selectFilter(layerIndex, index)} />
-      <span className="sr-only" aria-live="polite">
-        Layer {layerIndex + 1} of {layers.length}, filter {filterIndex + 1} of {layer.output_channels}.
-      </span>
-      <FilterWalkthrough key={`${layerIndex}-${filterIndex}`} jobId={jobId} data={data} layerIndex={layerIndex}
-        filterIndex={filterIndex} originalUrl={originalUrl} showChannels={showChannels}
-        toggleChannels={() => setShowChannels(open => !open)} />
-    </section>
+        <ReferenceShortcuts key={layerIndex} layer={layer} onJump={index => selectFilter(layerIndex, index)} />
+        <span className="sr-only" aria-live="polite">
+          Layer {layerIndex + 1} of {layers.length}, filter {filterIndex + 1} of {layer.output_channels}.
+        </span>
+        <FilterWalkthrough key={`${layerIndex}-${filterIndex}`} jobId={jobId} data={data} layerIndex={layerIndex}
+          filterIndex={filterIndex} originalUrl={originalUrl} showChannels={showChannels}
+          toggleChannels={() => setShowChannels(open => !open)} />
+      </section>
+    </div>
   )
 }

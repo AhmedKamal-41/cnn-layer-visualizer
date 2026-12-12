@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -127,6 +127,16 @@ class ChannelSheet(BaseModel):
     tile_height: int
 
 
+class FilterPattern(BaseModel):
+    label: str
+    explanation: str
+
+
+class FilterGroup(FilterPattern):
+    kind: Literal["reference", "learned", "operation"]
+    filter_indices: list[int]
+
+
 class ConvolutionLayer(BaseModel):
     channel_steps: bool = False
     name: str
@@ -141,11 +151,13 @@ class ConvolutionLayer(BaseModel):
     kernel_sheet: Optional[ChannelSheet] = None
     kernel_inputs: Optional[list[int]] = None
     interpretations: Optional[list[FilterInterpretation]] = None
+    filter_groups: Optional[list[FilterGroup]] = None
 
 
 class ConvolutionInfo(BaseModel):
     input_url: str
     layers: list[ConvolutionLayer]
+    reference_guide: Optional[list[FilterPattern]] = None
 
 
 class JobResultResponse(BaseModel):

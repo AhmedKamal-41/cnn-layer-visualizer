@@ -14,6 +14,7 @@ from torch.nn.functional import adaptive_avg_pool2d
 
 from app.inspect.channel_steps import save_channel_inputs
 from app.inspect.filter_interpretation import save_filter_interpretations
+from app.inspect.filter_patterns import filter_groups, reference_guide
 
 
 def _save_sheet(tiles: np.ndarray, path: Path, storage_dir: Path) -> dict:
@@ -91,12 +92,12 @@ def capture_convolutions(
                 preview.cpu().numpy(), directory / f"{layer_index}-responses.png", storage_dir
             ),
         }
+        weights = conv.weight.detach()
         if first_rgb:
             metadata["interpretations"] = save_filter_interpretations(
                 conv, input_tensor, job_id, storage_dir
             )
         else:
-            weights = conv.weight.detach()
             strongest = weights.square().sum(dim=(2, 3)).argmax(dim=1)
             outputs = torch.arange(conv.out_channels, device=weights.device)
             slices = weights[outputs, strongest]
@@ -105,6 +106,7 @@ def capture_convolutions(
             metadata["kernel_sheet"] = _save_sheet(
                 slices.cpu().numpy(), directory / f"{layer_index}-weights.png", storage_dir
             )
+        metadata["filter_groups"] = filter_groups(weights.cpu().numpy(), metadata.get("interpretations"))
         layers.append(metadata)
         if on_layer is not None:
             on_layer(len(layers), len(handles), name, monotonic() - started)
@@ -114,7 +116,7 @@ def capture_convolutions(
         for name, layer in model.named_modules():
             if isinstance(layer, nn.Conv2d):
                 handles.append(layer.register_forward_hook(partial(record, name)))
-        yield {"input_url": f"/static/{job_id}/convolution/input.png", "layers": layers}
+        yield {"input_url": f"/static/{job_id}/convolution/input.png", "layers": layers, "reference_guide": reference_guide()}
     finally:
         for handle in handles:
             handle.remove()

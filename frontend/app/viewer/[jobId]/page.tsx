@@ -240,7 +240,7 @@ function JobViewer({ jobId }: { jobId: string }) {
                   {selectedStage ? (
                     <>
                       {explorer}
-                      <details key={selectedStage} className="rounded-lg border border-line bg-surface p-3" open={!convolution?.layers.length}>
+                      <details key={`maps-${selectedStage}`} className="rounded-lg border border-line bg-surface p-3" open={!convolution?.layers.length}>
                         <summary className="cursor-pointer text-sm font-semibold text-accent">Stage feature maps · {selectedLayer?.name || selectedStage}</summary>
                         <FeatureMapGrid job={job} selectedStage={selectedStage} />
                       </details>

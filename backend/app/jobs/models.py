@@ -128,6 +128,7 @@ class ChannelSheet(BaseModel):
 
 
 class ConvolutionLayer(BaseModel):
+    channel_steps: bool = False
     name: str
     input_channels: int
     output_channels: int
@@ -135,6 +136,7 @@ class ConvolutionLayer(BaseModel):
     kernel_size: tuple[int, int]
     output_size: tuple[int, int]
     peak_regions: list[int]
+    strong_area_percent: Optional[list[int]] = None
     response_sheet: ChannelSheet
     kernel_sheet: Optional[ChannelSheet] = None
     kernel_inputs: Optional[list[int]] = None

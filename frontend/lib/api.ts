@@ -70,18 +70,41 @@ export interface ConvolutionLayer {
   input_channels: number
   output_channels: number
   groups: number
+  channel_steps?: boolean
   kernel_size: [number, number]
   output_size: [number, number]
   response_sheet: FilterSheet
   kernel_sheet?: FilterSheet | null
   kernel_inputs?: number[] | null
   peak_regions: number[]
+  strong_area_percent?: number[] | null
   interpretations?: FilterInterpretation[] | null
 }
 
 export interface ConvolutionResult {
   input_url: string
   layers: ConvolutionLayer[]
+}
+
+export interface ConvolutionChannelStep {
+  input_channel: number
+  input_png: string
+  kernel_png: string
+  contribution_png: string
+  bias: number
+}
+
+export async function getConvolutionChannel(
+  jobId: string,
+  layerIndex: number,
+  filterIndex: number,
+  channelIndex: number,
+  signal: AbortSignal,
+): Promise<ConvolutionChannelStep> {
+  const path = `/api/v1/jobs/${encodeURIComponent(jobId)}/convolutions/${layerIndex}/filters/${filterIndex}/channels/${channelIndex}`
+  const response = await fetch(getApiUrl(path), { signal })
+  if (!response.ok) throw new Error('Could not load this channel step.')
+  return response.json()
 }
 
 export interface JobResponse {

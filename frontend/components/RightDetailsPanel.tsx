@@ -21,7 +21,7 @@ export default function RightDetailsPanel({ job, selectedStage }: RightDetailsPa
       <div className="p-6 space-y-6">
         {/* Predictions Section */}
         <div>
-          <h2 className="text-lg font-semibold text-ink mb-4">Predictions</h2>
+          <h2 id="prediction-results" tabIndex={-1} className="mb-4 scroll-mt-20 text-lg font-semibold text-ink">Predictions</h2>
           {predictions.length > 0 ? (
             <div className="space-y-2">
               {predictions.map((pred: any, index: number) => (

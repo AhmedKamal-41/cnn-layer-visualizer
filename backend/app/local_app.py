@@ -48,6 +48,8 @@ settings.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 class JobArtifacts(StaticFiles):
     async def get_response(self, path, scope):
+        if "channel-data" in Path(path).parts:
+            raise HTTPException(status_code=404, detail="Analysis asset not found.")
         job_id = path.split("/", 1)[0]
         if not await asyncio.to_thread(job_service.store.has_assets, job_id):
             raise HTTPException(status_code=404, detail="Analysis asset not found or expired.")

@@ -12,6 +12,7 @@ from PIL import Image
 from torch import nn
 from torch.nn.functional import adaptive_avg_pool2d
 
+from app.inspect.channel_steps import save_channel_inputs
 from app.inspect.filter_interpretation import save_filter_interpretations
 
 
@@ -31,10 +32,11 @@ def _save_sheet(tiles: np.ndarray, path: Path, storage_dir: Path) -> dict:
     }
 
 
-def _peak_regions(output: torch.Tensor) -> list[int]:
+def _response_stats(output: torch.Tensor) -> tuple[list[int], list[int]]:
     channels, height, width = output.shape
     flat = output.reshape(channels, -1)
-    peak = flat.abs().argmax(dim=1, keepdim=True)
+    magnitudes = flat.abs()
+    maximum, peak = magnitudes.max(dim=1, keepdim=True)
     # Assign by pixel centers so a 1x1 or single-axis response lies in the middle band.
     row = ((2 * (peak // width) + 1) * 3) // (2 * height)
     col = ((2 * (peak % width) + 1) * 3) // (2 * width)
@@ -42,7 +44,9 @@ def _peak_regions(output: torch.Tensor) -> list[int]:
     low, high = torch.aminmax(flat, dim=1, keepdim=True)
     region = torch.where(low == high, 10, region)
     sign = flat.gather(1, peak).sign().to(torch.int64)
-    return (region * sign).flatten().tolist()
+    strong = (maximum > 0) & (magnitudes >= maximum * 0.5)
+    area_percent = (strong.sum(dim=1) * 100 / (height * width)).round().int()
+    return (region * sign).flatten().tolist(), area_percent.tolist()
 
 
 @contextmanager
@@ -71,14 +75,18 @@ def capture_convolutions(
         preview = responses
         if tile_size != (height, width):
             preview = adaptive_avg_pool2d(responses, tile_size)
+        peak_regions, strong_area = _response_stats(responses)
+        save_channel_inputs(directory, storage_dir, layer_index, conv, inputs[0], (height, width), full_size=first_rgb)
         metadata = {
             "name": name,
+            "channel_steps": True,
             "input_channels": conv.in_channels,
             "output_channels": conv.out_channels,
             "groups": conv.groups,
             "kernel_size": list(conv.kernel_size),
             "output_size": [height, width],
-            "peak_regions": _peak_regions(responses),
+            "peak_regions": peak_regions,
+            "strong_area_percent": strong_area,
             "response_sheet": _save_sheet(
                 preview.cpu().numpy(), directory / f"{layer_index}-responses.png", storage_dir
             ),

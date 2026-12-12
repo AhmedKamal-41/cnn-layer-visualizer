@@ -1,12 +1,16 @@
 """Regression tests for the ordered filter atlas, polarity, and grouped input mapping."""
 
+import base64
+import io
+
 import numpy as np
 import pytest
 import torch
 from PIL import Image
 from torch import nn
 
-from app.inspect.convolution import _peak_regions, capture_convolutions
+from app.inspect.channel_steps import render_channel_step
+from app.inspect.convolution import _response_stats, capture_convolutions
 
 
 def test_uniform_peaks_and_localized_signs():
@@ -15,7 +19,9 @@ def test_uniform_peaks_and_localized_signs():
     outputs[2] *= 0
     outputs[3, 1, 1] = 3
     outputs[4, 8, 8] = -4
-    assert _peak_regions(outputs) == [-10, 10, 0, 1, -9]
+    regions, area = _response_stats(outputs)
+    assert regions == [-10, 10, 0, 1, -9]
+    assert area == [100, 100, 0, 1, 1]
 
 
 def test_every_conv_and_channel_in_execution_order_with_real_grouped_kernels(tmp_path):
@@ -66,3 +72,57 @@ def test_hooks_removed_if_forward_fails(tmp_path):
         with capture_convolutions(model, x, {"mean": [0] * 3, "std": [1] * 3}, "job", tmp_path):
             model(x)
     assert not model._forward_hooks
+
+
+def preview_pixels(data_url):
+    prefix, encoded = data_url.split(",", 1)
+    assert prefix == "data:image/png;base64"
+    with Image.open(io.BytesIO(base64.b64decode(encoded))) as preview:
+        return np.array(preview)
+
+
+@pytest.mark.parametrize("groups, local_channel, kernel, shape", [
+    (2, 1, (2, 3), (7, 8)),       # Native grouped input.
+    (4, 0, (2, 3), (7, 8)),       # Depthwise with two output filters per input.
+    (2, 0, (2, 3), (115, 91)),    # Output patches averaged before weighting.
+    (2, 1, (1, 1), (65, 49)),     # Pointwise projection of a pooled channel.
+])
+def test_channel_step_uses_real_grouped_input_and_excludes_bias(
+    tmp_path, groups, local_channel, kernel, shape,
+):
+    stem = nn.Conv2d(3, 4, 1, bias=False)
+    spatial = {} if kernel == (1, 1) else {
+        "padding": (1, 2), "stride": (2, 1), "dilation": (1, 2), "padding_mode": "reflect",
+    }
+    conv = nn.Conv2d(4, 8, kernel, groups=groups, **spatial)
+    model = nn.Sequential(stem, conv)
+    generator = torch.Generator().manual_seed(71)
+    image = torch.randn(1, 3, *shape, generator=generator)
+    filter_index = 6
+    absolute_channel = (filter_index // (8 // groups)) * (4 // groups) + local_channel
+    with torch.no_grad():
+        stem.weight.copy_(torch.arange(12).reshape_as(stem.weight) / 8 - 1)
+        conv.weight.copy_(torch.arange(conv.weight.numel()).reshape_as(conv.weight) % 7 - 3)
+        conv.bias.fill_(23)
+        features = stem(image)
+        # Isolate the expected contribution by running the actual grouped module with
+        # all other inputs zero. This preserves its padding, stride and dilation.
+        isolated = torch.zeros_like(features)
+        isolated[:, absolute_channel] = features[:, absolute_channel]
+        expected = conv(isolated)[0, filter_index] - conv.bias[filter_index]
+        with capture_convolutions(model, image, {"mean": [0] * 3, "std": [1] * 3}, "job", tmp_path):
+            model(image)
+
+    step = render_channel_step(tmp_path / "job/convolution", 1, filter_index, local_channel)
+    assert step["input_channel"] == absolute_channel
+    assert step["bias"] == 23
+    for key, values in [
+        ("input_png", features[0, absolute_channel]),
+        ("kernel_png", conv.weight[filter_index, local_channel]),
+        ("contribution_png", expected),
+    ]:
+        preview_size = tuple(min(24, side) for side in values.shape)
+        values = torch.nn.functional.adaptive_avg_pool2d(values[None], preview_size)[0]
+        values = values.detach().numpy()
+        expected_pixels = np.rint(127.5 * (1 + values / np.abs(values).max()))
+        np.testing.assert_allclose(preview_pixels(step[key]), expected_pixels, atol=1)

@@ -104,6 +104,7 @@ function JobViewer({ jobId }: { jobId: string }) {
     <ConvolutionExplorer
       key={selectedStage || 'all'}
       data={convolution}
+      jobId={job.job_id}
       stagePath={selectedLayer?.name}
       originalUrl={jobData.input?.image_url}
     />
@@ -130,6 +131,11 @@ function JobViewer({ jobId }: { jobId: string }) {
               predictionLabel={topPrediction?.class_name}
               predictionProb={topPrediction?.prob}
             />
+            {convolution?.layers.length ? (
+              <a href="#convolution-explorer" className="mx-4 mb-3 inline-flex min-h-10 items-center rounded-lg border border-outline bg-canvas px-3 text-sm font-semibold text-accent hover:bg-tint">
+                Explore convolution filters
+              </a>
+            ) : null}
           </div>
 
           {topPrediction && (

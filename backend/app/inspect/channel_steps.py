@@ -18,24 +18,24 @@ PREVIEW_EDGE = 24
 WEIGHT_POOL = ".channel-weights"
 
 
-def _preview(values):
+def _preview(values: torch.Tensor) -> torch.Tensor:
     size = tuple(min(n, PREVIEW_EDGE) for n in values.shape[-2:])
     return values if size == values.shape[-2:] else F.adaptive_avg_pool2d(values, size)
 
 
-def _pad(values, padding, mode):
+def _pad(values: torch.Tensor, padding, mode: str) -> torch.Tensor:
     if not any(padding):
         return values
     return F.pad(values, padding, mode="constant" if mode == "zeros" else mode)
 
 
-def _link_weights(weights, path, storage_dir):
+def _link_weights(weights: torch.Tensor, path: Path, storage_dir: Path) -> None:
     # Every job links the same immutable array for a given set of pretrained weights.
     # Publish only complete files, so interrupted captures cannot poison the shared pool.
     pool = storage_dir / WEIGHT_POOL
     pool.mkdir(exist_ok=True)
     array = weights.detach().cpu().contiguous().numpy()
-    digest = hashlib.sha256(memoryview(array).cast('B')).hexdigest()
+    digest = hashlib.sha256(memoryview(array).cast("B")).hexdigest()
     shape = "x".join(map(str, array.shape))
     shared = pool / f"{digest}-{shape}-{array.dtype.name}.npy"
     path.unlink(missing_ok=True)  # A job may be resuming after a worker restart.
@@ -50,14 +50,17 @@ def _link_weights(weights, path, storage_dir):
             os.link(shared, path)
 
 
-def release_unused_weights(storage_dir):
+def release_unused_weights(storage_dir: Path) -> None:
     # The queue consumer serializes capture, retention cleanup, and crash recovery.
     for path in (storage_dir / WEIGHT_POOL).glob("*.npy"):
         if path.stat().st_nlink == 1:
             path.unlink()
 
 
-def save_channel_inputs(directory, storage_dir, layer_index, conv, source, output_shape, full_size=False):
+def save_channel_inputs(
+    directory: Path, storage_dir: Path, layer_index: int, conv: torch.nn.Conv2d,
+    source: torch.Tensor, output_shape: tuple[int, int], *, full_size: bool = False,
+) -> None:
     """Record actual inputs or pooled patch terms, whichever is smaller per channel."""
     source = source.detach()[0].cpu()
     directory = directory / "channel-data" / str(layer_index)
@@ -70,24 +73,24 @@ def save_channel_inputs(directory, storage_dir, layer_index, conv, source, outpu
     padding = conv._reversed_padding_repeated_twice
     tile = (min(h, PREVIEW_EDGE), min(w, PREVIEW_EDGE))
     input_pixels = source.shape[-2] * source.shape[-1]
-    preview = source if full_size else _preview(source)
-    preview_pixels = preview.shape[-2] * preview.shape[-1]
+    preview_pixels = min(source.shape[-2], PREVIEW_EDGE) * min(source.shape[-1], PREVIEW_EDGE)
     if (kh, kw) == (1, 1) and (sh, sw) == (1, 1) and not any(padding):
         # Spatial averaging commutes with a scalar channel weight.
         representation = "pointwise"
+        preview = source if full_size else _preview(source)
         np.save(directory / "input.npy", preview.numpy(), allow_pickle=False)
     elif not full_size and tile[0] * tile[1] * kh * kw + preview_pixels < input_pixels:
         representation = "pooled_patches"
-        np.save(directory / "input.npy", preview.numpy(), allow_pickle=False)
+        np.save(directory / "input.npy", _preview(source).numpy(), allow_pickle=False)
         padded = _pad(source, padding, conv.padding_mode)
         # Average each kernel offset on the same output grid before weighting. By
         # linearity their weighted sum equals the pooled native channel contribution.
         patches = np.empty((source.shape[0], kh, kw, *tile), dtype=source.numpy().dtype)
         for y in range(kh):
-            start_y = y * dh
+            rows = slice(y * dh, y * dh + h * sh, sh)
             for x in range(kw):
-                start_x = x * dw
-                values = padded[:, start_y:start_y+h*sh:sh, start_x:start_x+w*sw:sw]
+                columns = slice(x * dw, x * dw + w * sw, sw)
+                values = padded[:, rows, columns]
                 patches[:, y, x] = _preview(values).numpy()
         np.save(directory / "patches.npy", patches, allow_pickle=False)
     else:
@@ -102,13 +105,13 @@ def save_channel_inputs(directory, storage_dir, layer_index, conv, source, outpu
     (directory / "layer.json").write_text(json.dumps(metadata))
 
 
-def _png_data(values):
+def _png_data(values: np.ndarray) -> str:
     stream = io.BytesIO()
     Image.fromarray(_signed_pixels(values)).save(stream, format="PNG")
     return "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode("ascii")
 
 
-def render_channel_step(directory: Path, layer_index: int, filter_index: int, channel_index: int):
+def render_channel_step(directory: Path, layer_index: int, filter_index: int, channel_index: int) -> dict:
     directory = directory / "channel-data" / str(layer_index)
     info = json.loads((directory / "layer.json").read_text())
     weights = np.load(directory / "weights.npy", mmap_mode="r", allow_pickle=False)
@@ -128,8 +131,10 @@ def render_channel_step(directory: Path, layer_index: int, filter_index: int, ch
     else:
         source = torch.from_numpy(plane.copy())[None, None]
         padded = _pad(source, info["padding"], info["padding_mode"])
-        weighted = F.conv2d(padded, torch.from_numpy(kernel.copy())[None, None],
-                            stride=info["stride"], dilation=info["dilation"])
+        weighted = F.conv2d(
+            padded, torch.from_numpy(kernel.copy())[None, None],
+            stride=info["stride"], dilation=info["dilation"],
+        )
         if not info["full_size"]:
             weighted = _preview(weighted)
             source = _preview(source)

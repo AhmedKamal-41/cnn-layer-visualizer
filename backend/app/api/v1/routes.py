@@ -263,6 +263,7 @@ async def get_job_status(job_id: str):
         input=InputInfo(image_url=f"/static/{result.assets_manifest.get('input_job_id', job_id)}/input.png"),
         prediction=PredictionInfo(topk=prediction_classes),
         layers=layers_list,
+        convolution=result.assets_manifest.get("convolution"),
         cams=cams_list,
         gradcam=gradcam_info,
         timings=timings,

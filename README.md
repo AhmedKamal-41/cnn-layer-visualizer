@@ -65,7 +65,7 @@ Open a completed job to follow the image through the network. The diagram connec
 
 ![Layer explorer displaying the selected layer and its feature maps](docs/screenshots/layers.webp)
 
-Each tile shows one channel's response to the same image. In the Grad-CAM view, choosing a class changes the question to which regions contributed to that class score.
+The convolution explorer follows the model’s image crop through any convolution and output filter. It displays the learned weights beside that filter’s signed response. For an RGB filter with a clear classical match, expand the comparison to see how the reference responds to the same image. The Grad-CAM view answers a separate question: which regions contributed to a selected class score?
 
 ### Compare model tradeoffs
 
@@ -144,6 +144,8 @@ flowchart TD
     C --> D["Rank ImageNet predictions"]
     C --> E["Capture intermediate activations"]
     E --> F["Rank channels and render feature maps"]
+    C --> J["Save each convolution filter and response"]
+    J --> I
     B --> G["Grad-CAM pass for selected classes and layers"]
     D --> G
     G --> H["Render class-specific heatmaps"]
@@ -155,6 +157,7 @@ flowchart TD
 | Viewer output | How the worker produces it |
 | --- | --- |
 | Class probabilities | Applies softmax to the model output and ranks the ImageNet labels. |
+| Convolution explorer | Hooks capture each convolution’s output before later operations. The first layer shows each filter’s RGB weights and tests for a classical pattern. Deeper layers show the input-channel slice with the greatest weight energy and the response computed from all connected channels. |
 | Feature maps | Hooks capture intermediate activations. Within each recorded layer, the worker ranks channels by their mean activation across spatial positions and saves up to 32 as images. |
 | Grad-CAM overlays | The multi-layer Grad-CAM routine captures activations in one forward pass, then uses one backward pass per selected class to collect gradients across all target layers. It weights each layer’s activations with those gradients and overlays the resulting heatmap on the image. |
 | Second-model score | On request, the worker processes the saved input with a second model. It reports that model's top class and the score it assigns to the first model's top class. |

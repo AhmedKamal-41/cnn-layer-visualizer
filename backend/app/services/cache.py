@@ -47,7 +47,7 @@ class CacheService:
 
         # Combine image_bytes + model_id + top_k + layers (encoded to bytes)
         combined = image_bytes + model_id.encode('utf-8') + str(top_k).encode('utf-8') + layers_str.encode('utf-8')
-        return hashlib.sha256(combined).hexdigest()
+        return hashlib.sha256(b"convolution-v1\0" + combined).hexdigest()
 
     def get(self, cache_key: str) -> Optional[JobResult]:
         """

@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
+from app.inspect.convolution import capture_convolutions
 from app.inspect.feature_maps import save_feature_maps
 from app.inspect.gradcam import (
     _get_imagenet_class_name,
@@ -66,12 +67,28 @@ def run_inference(
         25,
         "Running the image through the network and ranking its predicted classes.",
     )
-    forward_start = time.monotonic()
+    render_seconds = 0.0
+
+    def report_conv(done: int, total: int, name: str, elapsed: float) -> None:
+        nonlocal render_seconds
+        render_seconds += elapsed
+        if done == 1 or done * 9 // total != (done - 1) * 9 // total:
+            publish_start = time.monotonic()
+            on_progress(
+                "prediction", 25 + min(9, done * 9 // total),
+                f"Recorded convolution {done} of {total} ({name}).",
+            )
+            render_seconds += time.monotonic() - publish_start
+
     activations, handles = register_forward_hooks(model, layer_paths)
     try:
-        with torch.no_grad():
+        with torch.no_grad(), capture_convolutions(
+            model, input_tensor, config["normalization"], job_id, storage_dir, report_conv
+        ) as convolution:
+            forward_start = time.monotonic()
             probs = model(input_tensor).softmax(dim=1)[0]
             top_probs, top_indices = probs.topk(min(max(5, top_k), len(probs)))
+            forward_ms = (time.monotonic() - forward_start - render_seconds) * 1000
     finally:
         remove_hooks(handles)
     predictions = [
@@ -82,7 +99,6 @@ def run_inference(
         }
         for class_id, prob in zip(top_indices.tolist(), top_probs.tolist())
     ]
-    forward_ms = (time.monotonic() - forward_start) * 1000
 
     on_progress(
         "features", 35, "Extracting feature maps from the captured layer activations."
@@ -192,7 +208,9 @@ def run_inference(
     return JobResult(
         prediction={"topk": predictions},
         layers_metadata=layers,
-        assets_manifest={"input_job_id": job_id, "cams": cams, "gradcam": gradcam},
+        assets_manifest={
+            "input_job_id": job_id, "cams": cams, "gradcam": gradcam, "convolution": convolution
+        },
         timings={
             "preprocess_ms": preprocess_ms,
             "forward_ms": forward_ms,

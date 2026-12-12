@@ -111,6 +111,41 @@ class TimingsInfo(BaseModel):
     total_ms: float
 
 
+class FilterInterpretation(BaseModel):
+    label: str
+    explanation: str
+    kernel_url: str
+    reference_url: Optional[str] = None
+    similarity: Optional[float] = None
+
+
+class ChannelSheet(BaseModel):
+    url: str
+    columns: int
+    rows: int
+    tile_width: int
+    tile_height: int
+
+
+class ConvolutionLayer(BaseModel):
+    name: str
+    input_channels: int
+    output_channels: int
+    groups: int
+    kernel_size: tuple[int, int]
+    output_size: tuple[int, int]
+    peak_regions: list[int]
+    response_sheet: ChannelSheet
+    kernel_sheet: Optional[ChannelSheet] = None
+    kernel_inputs: Optional[list[int]] = None
+    interpretations: Optional[list[FilterInterpretation]] = None
+
+
+class ConvolutionInfo(BaseModel):
+    input_url: str
+    layers: list[ConvolutionLayer]
+
+
 class JobResultResponse(BaseModel):
     """Job result response schema for SUCCEEDED jobs."""
     job_id: str
@@ -123,6 +158,7 @@ class JobResultResponse(BaseModel):
     input: InputInfo
     prediction: PredictionInfo
     layers: List[LayerInfo]
+    convolution: Optional[ConvolutionInfo] = None
     cams: List[CAMInfo]
     gradcam: Optional[GradCAMInfo] = Field(default=None, description="Multi-layer Grad-CAM information")
     timings: TimingsInfo

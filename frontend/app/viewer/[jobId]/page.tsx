@@ -7,7 +7,7 @@ import { markJobFinished, forgetJob } from '@/lib/recent-jobs'
 import JobProgress from '@/components/viewer/JobProgress'
 import NetworkDiagram from '@/components/NetworkDiagram'
 import LayerPicker from '@/components/LayerPicker'
-import LayerExplainer from '@/components/LayerExplainer'
+import ConvolutionExplorer from '@/components/viewer/ConvolutionExplorer'
 import FeatureMapGrid from '@/components/FeatureMapGrid'
 import GradCAMTimeline from '@/components/GradCAMTimeline'
 import RightDetailsPanel from '@/components/RightDetailsPanel'
@@ -98,6 +98,21 @@ function JobViewer({ jobId }: { jobId: string }) {
 
   const jobData = job as any
   const layers = jobData.layers || []
+  const selectedLayer = layers.find((layer: { stage: string }) => layer.stage === selectedStage)
+  const convolution = job.convolution
+  const explorer = convolution?.layers.length ? (
+    <ConvolutionExplorer
+      key={selectedStage || 'all'}
+      data={convolution}
+      stagePath={selectedLayer?.name}
+      originalUrl={jobData.input?.image_url}
+    />
+  ) : (
+    <p className="rounded-lg border border-line bg-canvas p-3 text-sm text-muted">
+      This saved analysis contains stage feature maps.{' '}
+      <a href="/#get-started" className="font-medium text-accent underline">Run a new analysis</a> to trace individual convolution filters.
+    </p>
+  )
   const topPrediction = jobData.prediction?.topk?.[0]
 
   return (
@@ -224,34 +239,11 @@ function JobViewer({ jobId }: { jobId: string }) {
                   {/* If layer is selected, show layer details first */}
                   {selectedStage ? (
                     <>
-                      {/* Layer Title and Description */}
-                      {(() => {
-                        const selectedLayer = layers.find((l: any) => l.stage === selectedStage)
-                        return (
-                          <LayerExplainer
-                            layerName={selectedLayer?.name || null}
-                            layerStage={selectedStage}
-                          />
-                        )
-                      })()}
-
-                      {/* Feature Maps Grid */}
-                      <div>
-                        <h2 className="text-xl font-semibold text-ink mb-4">Top Feature Maps</h2>
-                        {(() => {
-                          const selectedLayer = layers.find((l: any) => l.stage === selectedStage)
-                          const layerName = selectedLayer?.name || selectedStage
-                          return (
-                            <div className="mb-4">
-                              <h3 className="text-lg font-medium text-body mb-4">
-                                Feature Maps: {layerName}
-                              </h3>
-                              <FeatureMapGrid job={job} selectedStage={selectedStage} />
-                            </div>
-                          )
-                        })()}
-                      </div>
-
+                      {explorer}
+                      <details key={`maps-${selectedStage}`} className="rounded-lg border border-line bg-surface p-3" open={!convolution?.layers.length}>
+                        <summary className="cursor-pointer text-sm font-semibold text-accent">Stage feature maps · {selectedLayer?.name || selectedStage}</summary>
+                        <FeatureMapGrid job={job} selectedStage={selectedStage} />
+                      </details>
                       {/* Grad-CAM below layer details */}
                       <div className="mt-8">
                         <GradCAMTimeline job={job} selectedStage={selectedStage} />
@@ -265,11 +257,7 @@ function JobViewer({ jobId }: { jobId: string }) {
                       <div className="w-full max-w-4xl">
                         <GradCAMTimeline job={job} selectedStage={selectedStage} />
                       </div>
-                      <div className="mt-8 text-center">
-                        <p className="text-muted text-sm">
-                          Want to dig deeper? The selected layer&apos;s feature maps appear below ↓
-                        </p>
-                      </div>
+                      <div className="mt-6 w-full max-w-4xl">{explorer}</div>
                       <div className="w-full max-w-4xl">
                         <MethodCitations />
                       </div>

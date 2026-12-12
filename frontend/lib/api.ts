@@ -49,6 +49,41 @@ export interface Model {
   input_size: number[]
 }
 
+export interface FilterSheet {
+  url: string
+  columns: number
+  rows: number
+  tile_width: number
+  tile_height: number
+}
+
+interface FilterInterpretation {
+  label: string
+  explanation: string
+  kernel_url: string
+  reference_url?: string | null
+  similarity?: number | null
+}
+
+export interface ConvolutionLayer {
+  name: string
+  input_channels: number
+  output_channels: number
+  groups: number
+  kernel_size: [number, number]
+  output_size: [number, number]
+  response_sheet: FilterSheet
+  kernel_sheet?: FilterSheet | null
+  kernel_inputs?: number[] | null
+  peak_regions: number[]
+  interpretations?: FilterInterpretation[] | null
+}
+
+export interface ConvolutionResult {
+  input_url: string
+  layers: ConvolutionLayer[]
+}
+
 export interface JobResponse {
   job_id: string
   model_id: string
@@ -58,6 +93,7 @@ export interface JobResponse {
   message?: string
   created_at: string
   expires_at?: string | null
+  convolution?: ConvolutionResult | null
   result?: any
 }
 

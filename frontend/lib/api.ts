@@ -118,7 +118,8 @@ export async function getConvolutionChannel(
 
 export interface JobResponse {
   job_id: string
-  model_id: string
+  model?: Pick<Model, 'id' | 'display_name'>
+  model_id?: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   progress: number
   stage?: string

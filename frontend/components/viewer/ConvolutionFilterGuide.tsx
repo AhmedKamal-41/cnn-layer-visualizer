@@ -90,7 +90,7 @@ function LayerRow({ layer, index, expanded, onToggle, onSelectFilter }: {
 }
 
 export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSelectFilter }: {
-  modelId: string
+  modelId?: string
   data: ConvolutionResult
   layerIndex: number
   onSelectFilter: (layer: number, filter: number) => void

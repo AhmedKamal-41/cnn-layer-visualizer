@@ -113,12 +113,13 @@ function JobViewer({ jobId }: { jobId: string }) {
   const layers = jobData.layers || []
   const selectedLayer = layers.find((layer: { stage: string }) => layer.stage === selectedStage)
   const convolution = job.convolution
+  const model = job.model ?? (job.model_id ? { id: job.model_id, display_name: job.model_id } : undefined)
   const explorer = convolution?.layers.length ? (
     <ConvolutionExplorer
       key={selectedStage || 'all'}
       data={convolution}
       jobId={job.job_id}
-      modelId={job.model_id}
+      modelId={model?.id}
       stagePath={selectedLayer?.name}
       originalUrl={jobData.input?.image_url}
     />
@@ -152,8 +153,8 @@ function JobViewer({ jobId }: { jobId: string }) {
             ) : null}
           </div>
 
-          {topPrediction && (
-            <ComparePrediction key={job.job_id} jobId={job.job_id} model={jobData.model} target={topPrediction} />
+          {topPrediction && model && (
+            <ComparePrediction key={job.job_id} jobId={job.job_id} model={model} target={topPrediction} />
           )}
 
           {/* Main Content */}

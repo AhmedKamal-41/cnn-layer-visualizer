@@ -185,7 +185,7 @@ function filterInputDescription(layer: ConvolutionLayer, filter: number, rgb: bo
 
 export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, originalUrl }: {
   jobId: string
-  modelId: string
+  modelId?: string
   data: ConvolutionResult
   stagePath?: string
   originalUrl?: string

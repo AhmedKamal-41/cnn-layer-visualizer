@@ -87,6 +87,6 @@ const orders: Record<string, ConvolutionOrder> = {
   },
 }
 
-export function getConvolutionOrder(modelId: string): ConvolutionOrder | undefined {
-  return Object.hasOwn(orders, modelId) ? orders[modelId] : undefined
+export function getConvolutionOrder(modelId?: string): ConvolutionOrder | undefined {
+  return modelId && Object.hasOwn(orders, modelId) ? orders[modelId] : undefined
 }

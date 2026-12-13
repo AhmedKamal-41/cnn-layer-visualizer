@@ -18,7 +18,7 @@ const TIERS: Tier[] = [
   {
     icon: "⚡",
     label: "Fastest",
-    description: "Lowest CPU latency — ideal for real-time demos and mobile.",
+    description: "Lowest CPU latency for real-time demos and mobile use.",
     model: getFastest(),
   },
   {

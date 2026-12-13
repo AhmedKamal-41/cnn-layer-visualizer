@@ -16,8 +16,8 @@ export default function ModelsDashboardPromo() {
               Not sure which model to use?
             </h2>
             <p className="mt-4 text-lg text-muted">
-              Compare all 11 architectures on one chart. See the accuracy, speed, and size
-              tradeoffs side by side — and pick the right model for your task in seconds.
+              Compare model accuracy, speed, and size on one chart.
+              Use the tradeoffs to pick a model for your task.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
               <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-blue-500" /> ResNet</span>

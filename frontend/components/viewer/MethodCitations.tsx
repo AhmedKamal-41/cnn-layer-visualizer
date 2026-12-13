@@ -33,7 +33,7 @@ export default function MethodCitations() {
             {CITATIONS.map((c) => (
               <li key={c.method} className="text-xs text-muted">
                 <span className="font-medium text-ink">{c.method}</span>
-                {" — "}
+                {". "}
                 <a
                   href={c.arxiv}
                   target="_blank"

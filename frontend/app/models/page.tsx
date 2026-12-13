@@ -23,8 +23,8 @@ export default function ModelsPage() {
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
             Every architecture available in ConvLens, plotted by accuracy, speed, and
-            parameter count. Use this page to pick the right model for your task —
-            then open the viewer to see what it learned.
+            parameter count. Pick a model for your task, then open the viewer
+            to see what it learned.
           </p>
         </header>
 

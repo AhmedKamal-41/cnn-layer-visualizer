@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { getJobStatus, JobResponse, JobUnavailableError, getImageUrl } from '@/lib/api'
 import { markJobFinished, forgetJob } from '@/lib/recent-jobs'
@@ -28,6 +28,19 @@ function JobViewer({ jobId }: { jobId: string }) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const resultsReady = job?.status === 'succeeded'
+
+  // The progress screen and the finished analysis share a URL. Set the
+  // opening position when the viewer mounts and when the results replace progress.
+  useLayoutEffect(() => {
+    const hash = window.location.hash
+    const target = resultsReady && hash ? document.getElementById(hash.slice(1)) : null
+    if (target) {
+      target.scrollIntoView()
+    } else {
+      window.scrollTo(0, 0)
+    }
+  }, [resultsReady])
   
   // Cleanup interval on unmount
   useEffect(() => {

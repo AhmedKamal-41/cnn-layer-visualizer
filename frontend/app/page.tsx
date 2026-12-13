@@ -105,7 +105,7 @@ export default function Home() {
     try {
       const jobResponse = await createJob(selectedFile, selectedModel)
       const displayName = models.find(model => model.id === selectedModel)?.display_name || selectedModel
-      rememberJob(jobResponse.job_id, displayName)
+      rememberJob(jobResponse.job_id, displayName, selectedModel)
       router.push(`/viewer/${jobResponse.job_id}`)
     } catch (err) {
       console.error('Failed to create job:', err)

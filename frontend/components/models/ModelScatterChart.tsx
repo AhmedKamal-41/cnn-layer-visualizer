@@ -15,7 +15,7 @@ import {
 import {
   FAMILIES,
   FAMILY_COLORS,
-  MODELS,
+  MODELS_WITH_LATENCY,
   ModelInfo,
 } from "@/lib/models-data";
 
@@ -62,7 +62,7 @@ export default function ModelScatterChart() {
 
   const byFamily = FAMILIES.map((family) => ({
     family,
-    data: MODELS.filter((m) => m.family === family),
+    data: MODELS_WITH_LATENCY.filter((m) => m.family === family),
   }));
 
   return (

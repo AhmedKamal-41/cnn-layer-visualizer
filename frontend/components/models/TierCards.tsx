@@ -85,7 +85,7 @@ export default function TierCards() {
           </p>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
             <Stat label="Accuracy" value={`${tier.model.accuracy.toFixed(1)}%`} />
-            <Stat label="Speed" value={`${tier.model.latencyMs}ms`} />
+            <Stat label="Speed" value={tier.model.latencyMs === null ? "Unmeasured" : `${tier.model.latencyMs} ms`} />
             <Stat label="Size" value={`${tier.model.paramsM.toFixed(1)}M`} />
           </div>
         </div>

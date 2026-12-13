@@ -1,0 +1,12 @@
+.panel {
+  display: none;
+}
+
+.panel:first-child,
+.panel:target {
+  display: block;
+}
+
+.panels:has(.panel:target) .panel:first-child:not(:target) {
+  display: none;
+}

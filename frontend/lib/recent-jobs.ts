@@ -6,6 +6,7 @@ const memory = new Map<string, RecentJob>()
 export interface RecentJob {
   id: string
   modelName: string
+  modelId?: string
   createdAt: number
   finishedAt?: number
   expiresAt?: number
@@ -66,9 +67,9 @@ export function readRecentJobs(): RecentJob[] {
   return recent
 }
 
-export function rememberJob(id: string, modelName: string) {
+export function rememberJob(id: string, modelName: string, modelId?: string) {
   if (!isJobId(id)) return
-  storeJob({ id, modelName, createdAt: Date.now() })
+  storeJob({ id, modelName, modelId, createdAt: Date.now() })
   readRecentJobs()
 }
 

@@ -118,6 +118,7 @@ function JobViewer({ jobId }: { jobId: string }) {
       key={selectedStage || 'all'}
       data={convolution}
       jobId={job.job_id}
+      modelId={job.model_id}
       stagePath={selectedLayer?.name}
       originalUrl={jobData.input?.image_url}
     />

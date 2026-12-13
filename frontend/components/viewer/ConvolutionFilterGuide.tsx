@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react'
 import type { ConvolutionLayer, ConvolutionResult, FilterGroup } from '@/lib/api'
 import { getLayerFilterGroups } from '@/lib/convolution-groups'
+import { getConvolutionOrder } from '@/lib/convolution-order'
 import styles from './ConvolutionFilterGuide.module.css'
 
 const kindLabels = {
@@ -88,7 +89,8 @@ function LayerRow({ layer, index, expanded, onToggle, onSelectFilter }: {
   )
 }
 
-export default function ConvolutionFilterGuide({ data, layerIndex, onSelectFilter }: {
+export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSelectFilter }: {
+  modelId: string
   data: ConvolutionResult
   layerIndex: number
   onSelectFilter: (layer: number, filter: number) => void
@@ -98,6 +100,7 @@ export default function ConvolutionFilterGuide({ data, layerIndex, onSelectFilte
   const headingId = useId()
   const listId = useId()
   const { layers, reference_guide: references } = data
+  const architecture = getConvolutionOrder(modelId)
   const start = allLayers ? 0 : Math.min(layerIndex, Math.max(0, layers.length - 2))
   const visibleLayers = allLayers ? layers : layers.slice(start, start + 2)
 
@@ -124,6 +127,24 @@ export default function ConvolutionFilterGuide({ data, layerIndex, onSelectFilte
         })}
       </ul>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
+        <details className={styles.glossary}>
+          <summary className="min-h-7 cursor-pointer content-center text-xs font-semibold text-accent hover:underline">Why this order?</summary>
+          <div className="mb-2 max-w-prose space-y-2 rounded-lg border border-line bg-canvas p-3 text-sm leading-snug text-body">
+            <p><strong className="text-ink">Layer order.</strong> Conv 1 is the first convolution that ran on your image.
+              ConvLens lists each convolution as it runs. Neighboring rows can belong to different branches of the network.</p>
+            {architecture && <p><strong className="text-ink">{architecture.title}.</strong> {architecture.design}</p>}
+            <p><strong className="text-ink">Filter numbers.</strong> Inside a convolution, filters work side by side.
+              Filter 1 produces output channel 1, filter 2 produces channel 2, and so on.
+              Training shapes the weights in each slot. A separate training run could learn a similar pattern in a different slot.
+              A name like “Sobel-like” comes from comparing those weights with a known pattern.
+              A different image can change the response while the filter keeps its number.</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-accent">
+              {architecture && <a className="underline" href={architecture.sourceUrl} target="_blank" rel="noreferrer">{architecture.sourceLabel}</a>}
+              {architecture && <a className="underline" href={`https://docs.pytorch.org/vision/stable/_modules/torchvision/models/${architecture.module}.html`} target="_blank" rel="noreferrer">TorchVision model code</a>}
+              <a className="underline" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html" target="_blank" rel="noreferrer">How PyTorch computes a filter</a>
+            </div>
+          </div>
+        </details>
         {layers.length > 2 && (
           <button type="button" className="min-h-7 rounded text-xs font-semibold text-accent hover:underline"
             aria-controls={listId} aria-expanded={allLayers} onClick={() => {

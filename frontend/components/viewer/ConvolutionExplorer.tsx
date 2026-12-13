@@ -114,6 +114,7 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
   const interpretation = layer.interpretations?.[filterIndex]
   const group = layer.filter_groups?.find(item => item.filter_indices.includes(filterIndex))
   const inputCount = layer.input_channels / layer.groups
+  const productsPerPosition = layer.kernel_size[0] * layer.kernel_size[1] * inputCount
   const strongestInput = layer.kernel_inputs?.[filterIndex]
   const pointwise = layer.kernel_size.every(side => side === 1)
   const inputDescription = `${inputCount} input ${inputCount === 1 ? 'channel' : 'channels'}`
@@ -145,6 +146,15 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
         <p className="mt-2.5 border-l-2 border-analysis pl-2.5 text-sm leading-snug text-ink">
           <strong>On this image</strong><br />{responseDescription(layer, filterIndex)}
         </p>
+        <details className="mt-1.5 text-sm leading-snug text-body">
+          <summary className="w-fit cursor-pointer py-1 text-xs font-semibold text-accent hover:underline">Why this response?</summary>
+          <p className="mt-1">
+            {filterInputDescription(layer, filterIndex, layerIndex === 0 && !!interpretation)}
+            {' '}It multiplies each value by its learned weight.
+            Adding {productsPerPosition === 1 ? 'that product' : `those ${productsPerPosition} products`} and any bias
+            gives one value in output channel {filterIndex + 1}.
+          </p>
+        </details>
         {!layer.channel_steps && (
           <p className="mt-3 text-xs text-muted">
             <a className="font-medium text-accent underline" href="/#get-started">Run a new analysis</a> to see individual channel contributions.
@@ -161,8 +171,21 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
   )
 }
 
-export default function ConvolutionExplorer({ jobId, data, stagePath, originalUrl }: {
+function filterInputDescription(layer: ConvolutionLayer, filter: number, rgb: boolean) {
+  const channels = layer.input_channels / layer.groups
+  const first = Math.floor(filter / (layer.output_channels / layer.groups)) * channels + 1
+  let inputs = `each of the ${channels} input channels`
+  if (rgb && channels === 3) inputs = 'each of the red, green and blue channels'
+  else if (channels === 1) inputs = `input channel ${first}`
+  else if (layer.groups > 1) inputs = `each connected input channel (${first} through ${first + channels - 1})`
+  const [height, width] = layer.kernel_size
+  const samples = height === 1 && width === 1 ? 'one value' : `a ${height} × ${width} patch`
+  return `For each position in the result, filter ${filter + 1} reads ${samples} from ${inputs}.`
+}
+
+export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, originalUrl }: {
   jobId: string
+  modelId: string
   data: ConvolutionResult
   stagePath?: string
   originalUrl?: string
@@ -205,7 +228,7 @@ export default function ConvolutionExplorer({ jobId, data, stagePath, originalUr
 
   return (
     <div className="w-full space-y-3">
-      <ConvolutionFilterGuide data={data} layerIndex={layerIndex} onSelectFilter={openGuideExample} />
+      <ConvolutionFilterGuide modelId={modelId} data={data} layerIndex={layerIndex} onSelectFilter={openGuideExample} />
       <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
         className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
         <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>

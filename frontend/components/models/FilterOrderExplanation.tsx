@@ -8,7 +8,8 @@ export default function FilterOrderExplanation({ architecture }: { architecture?
         ConvLens numbers convolutions as they run, starting at Conv 1. Neighboring rows can belong to different branches of the network.</p>
       <p><strong className="text-ink">Filter numbers.</strong> Inside a convolution, filters work side by side.
         Filter 1 produces output channel 1, filter 2 produces channel 2, and so on.
-        Training shapes the weights in each slot. A separate training run could learn a similar pattern in a different slot.
+        During training, prediction errors guide changes to these weights so the model gets better at recognizing image categories.
+        A separate training run could learn a similar pattern in a different slot.
         A name like “Sobel-like” comes from comparing those weights with a known pattern.
         A different image can change the response while the filter keeps its number.</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-accent">

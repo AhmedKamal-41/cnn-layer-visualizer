@@ -1,10 +1,11 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import type { ConvolutionLayer, ConvolutionResult, FilterGroup } from '@/lib/api'
+import { getImageUrl, type ConvolutionLayer, type ConvolutionResult, type FilterGroup } from '@/lib/api'
 import { getLayerFilterGroups } from '@/lib/convolution-groups'
 import { getConvolutionOrder, getFilterOrderHref } from '@/lib/convolution-order'
 import FilterOrderExplanation from '@/components/models/FilterOrderExplanation'
+import ReferenceFilterSequence from '@/components/models/ReferenceFilterSequence'
 import styles from './ConvolutionFilterGuide.module.css'
 
 const kindLabels = {
@@ -20,7 +21,7 @@ function GroupEntry({ group, onSelectFilter }: { group: FilterGroup; onSelectFil
     <li className="py-2 text-sm text-body">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <strong className="font-semibold text-ink">{group.label}</strong>
-        <span className="text-xs text-muted">{kindLabels[group.kind]} · {count} {count === 1 ? 'filter' : 'filters'}</span>
+        <span className="text-xs text-muted">{kindLabels[group.kind]} · {count} {count === 1 ? 'filter' : 'filters'} · First seen at filter {group.filter_indices[0] + 1}</span>
       </div>
       <p className="mt-0.5 leading-snug">{group.explanation}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -49,11 +50,9 @@ function LayerRow({ layer, index, expanded, onToggle, onSelectFilter }: {
   onSelectFilter: (filter: number) => void
 }) {
   const panelId = useId()
-  const groups = useMemo(() => [...getLayerFilterGroups(layer)].sort((a, b) => {
-    const referenceFirst = Number(b.kind === 'reference') - Number(a.kind === 'reference')
-    if (a.kind === 'reference' && b.kind === 'reference') return a.label.localeCompare(b.label, 'en')
-    return referenceFirst || b.filter_indices.length - a.filter_indices.length || a.filter_indices[0] - b.filter_indices[0]
-  }), [layer])
+  const groups = useMemo(() => [...getLayerFilterGroups(layer)].sort(
+    (a, b) => a.filter_indices[0] - b.filter_indices[0]
+  ), [layer])
   const filterCount = `${layer.output_channels} ${layer.output_channels === 1 ? 'filter' : 'filters'}`
 
   return (
@@ -162,6 +161,7 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSe
           </details>
         )}
       </div>
+      {data.input_url && <ReferenceFilterSequence imageUrl={getImageUrl(data.input_url)} />}
     </section>
   )
 }

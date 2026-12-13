@@ -2,16 +2,30 @@ import type { ConvolutionOrder } from '@/lib/convolution-order'
 
 export default function FilterOrderExplanation({ architecture }: { architecture?: ConvolutionOrder }) {
   return (
-    <div className="max-w-prose space-y-2 text-sm leading-snug text-body">
-      {architecture && <p><strong className="text-ink">{architecture.title}.</strong> {architecture.design}</p>}
-      <p><strong className="text-ink">Layer order.</strong> The architecture sets the sequence of operations.
-        ConvLens numbers convolutions as they run, starting at Conv 1. Neighboring rows can belong to different branches of the network.</p>
-      <p><strong className="text-ink">Filter numbers.</strong> Inside a convolution, filters work side by side.
-        Filter 1 produces output channel 1, filter 2 produces channel 2, and so on.
-        During training, prediction errors guide changes to these weights so the model gets better at recognizing image categories.
-        A separate training run could learn a similar pattern in a different slot.
-        A name like “Sobel-like” comes from comparing those weights with a known pattern.
-        A different image can change the response while the filter keeps its number.</p>
+    <div className="max-w-prose space-y-3 text-sm leading-snug text-body">
+      <div>
+        <h4 className="font-semibold text-ink">If Sobel appears first</h4>
+        <p className="mt-1">Imagine a dark window frame against a bright wall. In the first convolution,
+          a vertical Sobel-like filter can respond strongly along the frame’s left and right edges. A Gaussian-like
+          filter can blend nearby values, giving a smoother transition from frame to wall.</p>
+        <p className="mt-1">If both appear in one convolution, each makes its own map. ConvLens lists the lower
+          output channel first. Opening the Gaussian-like filter first shows you its map first. The model still
+          computes both maps and gives the same prediction. During training, prediction errors adjust
+          each filter’s weights to improve classification. ConvLens names close matches to familiar patterns.</p>
+      </div>
+      {architecture && <div>
+        <h4 className="font-semibold text-ink">Why these layers run in sequence in {architecture.title}</h4>
+        <ol className="mt-1 space-y-1" aria-label={`Two connected steps in ${architecture.title}`}>
+          <li><strong className="text-ink">First.</strong> {architecture.first}</li>
+          <li><strong className="text-ink">Next.</strong> {architecture.next}</li>
+        </ol>
+        <p className="mt-1"><strong className="text-ink">Why this order?</strong> {architecture.reason}</p>
+        <details className="mt-2">
+          <summary className="w-fit cursor-pointer font-medium text-accent">More about this architecture</summary>
+          <p className="mt-1">{architecture.overview}</p>
+        </details>
+      </div>}
+      <p className="text-xs text-muted">ConvLens numbers convolutions as they run. Adjacent rows can belong to different branches.</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-accent">
         {architecture && <a className="underline" href={architecture.sourceUrl} target="_blank" rel="noreferrer">{architecture.sourceLabel}</a>}
         {architecture && <a className="underline" href={`https://docs.pytorch.org/vision/stable/_modules/torchvision/models/${architecture.module}.html`} target="_blank" rel="noreferrer">TorchVision model code</a>}

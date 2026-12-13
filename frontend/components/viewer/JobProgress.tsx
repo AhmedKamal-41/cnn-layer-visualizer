@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { JobResponse } from '@/lib/api'
+import { getConvolutionOrder, getFilterOrderHref } from '@/lib/convolution-order'
+import { readRecentJobs } from '@/lib/recent-jobs'
 
 const stages = [
   { key: 'model', label: 'Load model' },
@@ -22,6 +24,14 @@ interface Props {
 
 export default function JobProgress({ jobId, job, unavailable, reconnecting }: Props) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle')
+  const [recentModelId, setRecentModelId] = useState<string>()
+  useEffect(() => {
+    const recent = readRecentJobs().find(entry => entry.id === jobId)
+    setRecentModelId(typeof recent?.modelId === 'string' ? recent.modelId : undefined)
+  }, [jobId])
+
+  const modelId = job?.model?.id ?? job?.model_id ?? recentModelId
+  const architecture = getConvolutionOrder(modelId)
   const current = stages.findIndex(stage => stage.key === job?.stage)
   const failed = job?.status === 'failed'
   const titles = { queued: 'Analysis queued', running: 'Analysis in progress', failed: 'Analysis failed', succeeded: 'Analysis complete' }
@@ -47,10 +57,17 @@ export default function JobProgress({ jobId, job, unavailable, reconnecting }: P
             : !job ? 'Checking the worker for the latest status…'
             : 'You can leave this page while the worker runs. Reopen this link to see progress or view results for 24 hours after completion.'}
         </p>
+        {!unavailable && !failed && modelId && architecture && (
+          <a href={getFilterOrderHref(modelId)} target="_blank" rel="noopener noreferrer"
+            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-accent-line bg-surface px-3 py-2 text-sm font-semibold text-accent hover:bg-tint">
+            See why this model uses these filters <span aria-hidden="true">↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
         {job && !unavailable && (
           <section aria-label="Analysis progress" className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-lg font-semibold text-ink">{job.model_id || 'Image analysis'}</h2>
+              <h2 className="text-lg font-semibold text-ink">{job.model?.display_name || architecture?.title || modelId || 'Image analysis'}</h2>
               {percent !== null && <span className="font-mono text-sm font-medium text-analysis">{percent}%</span>}
             </div>
             {percent !== null && <div role="progressbar" aria-label="Analysis progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-full bg-track">

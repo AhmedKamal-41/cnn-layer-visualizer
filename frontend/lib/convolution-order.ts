@@ -90,3 +90,11 @@ const orders: Record<string, ConvolutionOrder> = {
 export function getConvolutionOrder(modelId?: string): ConvolutionOrder | undefined {
   return modelId && Object.hasOwn(orders, modelId) ? orders[modelId] : undefined
 }
+
+export function getFilterOrderAnchor(modelId: string) {
+  return `filter-order-${modelId}`
+}
+
+export function getFilterOrderHref(modelId: string) {
+  return `/models#${getFilterOrderAnchor(modelId)}`
+}

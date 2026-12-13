@@ -1,12 +1,14 @@
 import ModelEvidenceComparison from "@/components/ModelEvidenceComparison";
 import FamilyTables from "@/components/models/FamilyTables";
+import ModelFilterOrders from "@/components/models/ModelFilterOrders";
 import ModelScatterChart from "@/components/models/ModelScatterChart";
 import TierCards from "@/components/models/TierCards";
+import { FAMILIES, MODELS } from "@/lib/models-data";
 
 export const metadata = {
   title: "Model Comparison · ConvLens",
   description:
-    "Compare accuracy, speed, and size across 11 pretrained CNN models.",
+    "Explore how each model uses its convolution filters and compare accuracy, speed, and size.",
 };
 
 export default function ModelsPage() {
@@ -16,17 +18,18 @@ export default function ModelsPage() {
         <header className="mb-12">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-body">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-            11 models · 6 architecture families
+            {MODELS.length} models · {FAMILIES.length} architecture families
           </div>
           <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             Model comparison
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
-            Every architecture available in ConvLens, plotted by accuracy, speed, and
-            parameter count. Pick a model for your task, then open the viewer
-            to see what it learned.
+            Explore how each model uses its filters, compare accuracy and speed,
+            and see how two models respond to the same image.
           </p>
         </header>
+
+        <ModelFilterOrders />
 
         <div className="mb-12"><ModelEvidenceComparison /></div>
 
@@ -42,7 +45,7 @@ export default function ModelsPage() {
             Accuracy vs speed
           </h2>
           <p className="mb-6 text-sm text-muted">
-            Bubble size represents parameter count. Models toward the upper-left offer
+            Each bubble shows a model with measured CPU latency. Bubble size represents parameter count. Models toward the upper-left offer
             the best tradeoff.
           </p>
           <div className="rounded-2xl border border-line bg-surface p-4 text-body sm:p-6">

@@ -38,7 +38,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
 
   return (
     <section className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
-      {/* HEADER — title + prediction badge */}
+      {/* Title and prediction badge */}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-ink sm:text-xl">
@@ -46,7 +46,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
             <span className="text-ink">{prediction}</span>
           </h2>
           <p className="mt-1 text-xs text-muted sm:text-sm">
-            All Grad-CAM stages at once — select one for details below.
+            Select a Grad-CAM stage to see its details below.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
         </div>
       </div>
 
-      {/* Compact grid — all layer heatmaps visible together */}
+      {/* Heatmaps for all layers */}
       <div className="mb-4">
         <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-copper sm:text-xs">
           Grad-CAM by layer (click to inspect)
@@ -103,7 +103,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
         </div>
       </div>
 
-      {/* Selected layer — compact detail + depth bar */}
+      {/* Selected layer details and depth bar */}
       <div className="rounded-xl border border-line bg-canvas p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex w-fit items-center rounded-full bg-surface px-2 py-0.5 text-[10px] font-medium text-body ring-1 ring-line sm:text-xs">

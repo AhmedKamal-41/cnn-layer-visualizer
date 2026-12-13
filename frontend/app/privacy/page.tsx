@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Privacy Policy · ConvLens",
-  description: "How ConvLens handles your data — short and honest.",
+  description: "How ConvLens handles your uploaded images and analysis results.",
 };
 
 export default function PrivacyPage() {

@@ -16,8 +16,8 @@ Thanks for your interest in contributing.
 
 ## Adding a new model
 
-Edit `backend/model_registry.yaml`. The Pydantic schema validates on startup —
-typos and missing fields fail fast with clear error messages.
+Edit `backend/model_registry.yaml`. Pydantic validates the file on startup and
+reports typos and missing fields.
 
 ## Reporting issues
 

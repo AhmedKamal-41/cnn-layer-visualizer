@@ -2,31 +2,12 @@
 
 import { useRef, useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult } from '@/lib/api'
+import { connectedInputs, filterPattern, responseDescription } from '@/lib/filter-response'
 import ConvolutionChannelSteps from './ConvolutionChannelSteps'
+import FilterResponseComparison from './FilterResponseComparison'
 import ConvolutionFilterGuide from './ConvolutionFilterGuide'
 import { JumpControl, navButton, Preview } from './ConvolutionControls'
 import styles from './ConvolutionExplorer.module.css'
-
-const positions = [
-  'upper left', 'upper center', 'upper right',
-  'middle left', 'center', 'middle right',
-  'lower left', 'lower center', 'lower right',
-]
-
-function responseDescription(layer: ConvolutionLayer, filterIndex: number) {
-  const peak = layer.peak_regions[filterIndex]
-  if (peak === 0) return 'Every position in the filter result was zero for this image.'
-  const sign = peak > 0 ? 'positive' : 'negative'
-  if (layer.output_size.every(size => size === 1)) {
-    return `This filter produced one ${sign} value for the whole feature map.`
-  }
-  if (Math.abs(peak) === 10) return `This filter produced the same ${sign} response across the entire map.`
-  const location = `The strongest response was ${sign} in the ${positions[Math.abs(peak) - 1]}.`
-  const area = layer.strong_area_percent?.[filterIndex]
-  if (area == null) return location
-  const fraction = area === 0 ? 'Less than 1%' : `About ${area}%`
-  return `${location} ${fraction} of positions reached at least half that strength.`
-}
 
 function FilterResult({ data, layer, filterIndex, originalUrl }: {
   data: ConvolutionResult
@@ -116,12 +97,7 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
   const inputCount = layer.input_channels / layer.groups
   const productsPerPosition = layer.kernel_size[0] * layer.kernel_size[1] * inputCount
   const strongestInput = layer.kernel_inputs?.[filterIndex]
-  const pointwise = layer.kernel_size.every(side => side === 1)
-  const inputDescription = `${inputCount} input ${inputCount === 1 ? 'channel' : 'channels'}`
-  const title = interpretation?.label ?? group?.label ?? (pointwise ? 'Pointwise channel weighting' : 'Learned spatial filter')
-  const description = interpretation?.explanation ?? group?.explanation ?? (pointwise
-    ? `This filter weights ${inputDescription} at each position.`
-    : `This filter combines a ${layer.kernel_size.join(' × ')} patch from ${inputDescription} at each position.`)
+  const { label: title, explanation: description } = filterPattern(layer, filterIndex, group)
 
   return (
     <div className={`${styles.filterBody} mt-2.5 border-t border-line pt-3`}>
@@ -172,12 +148,11 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
 }
 
 function filterInputDescription(layer: ConvolutionLayer, filter: number, rgb: boolean) {
-  const channels = layer.input_channels / layer.groups
-  const first = Math.floor(filter / (layer.output_channels / layer.groups)) * channels + 1
+  const { count: channels, first, last } = connectedInputs(layer, filter)
   let inputs = `each of the ${channels} input channels`
   if (rgb && channels === 3) inputs = 'each of the red, green and blue channels'
   else if (channels === 1) inputs = `input channel ${first}`
-  else if (layer.groups > 1) inputs = `each connected input channel (${first} through ${first + channels - 1})`
+  else if (layer.groups > 1) inputs = `each connected input channel (${first} through ${last})`
   const [height, width] = layer.kernel_size
   const samples = height === 1 && width === 1 ? 'one value' : `a ${height} × ${width} patch`
   return `For each position in the result, filter ${filter + 1} reads ${samples} from ${inputs}.`
@@ -262,6 +237,8 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
         <FilterWalkthrough key={`${layerIndex}-${filterIndex}`} jobId={jobId} data={data} layerIndex={layerIndex}
           filterIndex={filterIndex} originalUrl={originalUrl} showChannels={showChannels}
           toggleChannels={() => setShowChannels(open => !open)} />
+        {!showChannels && <FilterResponseComparison key={`comparison-${layerIndex}-${filterIndex}`} layer={layer}
+          selected={filterIndex} firstLayer={layerIndex === 0} />}
       </section>
     </div>
   )

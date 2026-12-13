@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getConvolutionOrder, getFilterOrderAnchor } from "@/lib/convolution-order";
 import { FAMILIES, MODELS } from "@/lib/models-data";
 import FilterOrderExplanation from "./FilterOrderExplanation";
+import ReferenceFilterSequence from "./ReferenceFilterSequence";
 import styles from "./ModelFilterOrders.module.css";
 
 export default function ModelFilterOrders() {
@@ -60,6 +61,7 @@ export default function ModelFilterOrders() {
           );
         })}
       </div>
+      <ReferenceFilterSequence />
     </section>
   );
 }

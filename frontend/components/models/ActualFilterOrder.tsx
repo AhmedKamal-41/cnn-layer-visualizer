@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { JumpControl, navButton } from '@/components/viewer/ConvolutionControls'
+import SelectedFilterImages, { type FilterImages } from './SelectedFilterImages'
+import styles from './ActualFilterOrder.module.css'
 
 import { filtersPerPage, type FilterOrderCatalog, type FilterOrderLayer, type FilterOrderPreview } from '@/lib/filter-order-catalog'
 export type { FilterOrderCatalog, FilterOrderLayer } from '@/lib/filter-order-catalog'
@@ -78,9 +80,10 @@ type ActualFilterOrderProps = {
   onSelect: (layer: number, filter: number) => void
   measuredDescription?: string
   selectedAction?: ReactNode
+  images: FilterImages
 }
 
-export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, selectedAction }: ActualFilterOrderProps) {
+export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, selectedAction, images }: ActualFilterOrderProps) {
   const { layers, patterns } = catalog
   const layer = layers[layerIndex]
   const start = Math.floor(filterIndex / filtersPerPage) * filtersPerPage
@@ -118,24 +121,32 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
         </div>}
         <JumpControl label="Filter" index={filterIndex} count={layer.outputs} onJump={index => onSelect(layerIndex, index)} />
       </div>
-      <div className="border-t border-line pt-2">
-        <div aria-live="polite" aria-atomic="true" className="space-y-1 text-sm leading-snug text-body">
-          <h4 className="font-semibold text-ink">Filter {filterIndex + 1} · {pattern.label}</h4>
-          <p>{pattern.explanation} {inputDescription(layer, layerIndex, filterIndex)}</p>
-          <p><strong className="text-ink">Why here?</strong> {layerIndex === 0 ? 'This convolution reads the image first.' : `Conv ${layerIndex + 1} runs once its input features are ready.`}
-            {' '}This filter appears {filterIndex === 0 ? 'first' : `at position ${filterIndex + 1}`} because the model stores its weights in output channel {filterIndex + 1}.
-            {' '}{layer.outputs === 1 ? 'This is the layer’s only output.' : 'The filters in this layer work side by side.'}</p>
-          <LayerSources layers={layers} sources={layer.sourceLayers} />
-          {measuredDescription && <p><strong className="text-ink">On this image.</strong> {measuredDescription}</p>}
+      <section aria-label="Selected filter explanation" className={`${styles.explanation} rounded-xl border border-line bg-canvas p-3 sm:p-4`}>
+        <h4 className="mb-2.5 text-base font-semibold leading-snug text-ink" aria-live="polite" aria-atomic="true">
+          Filter {filterIndex + 1} · {pattern.label}
+        </h4>
+        <div className={styles.content}>
+          <div className="min-w-0 space-y-2 break-words text-sm leading-relaxed text-body">
+            <p>{pattern.explanation} {inputDescription(layer, layerIndex, filterIndex)}</p>
+            <p><strong className="text-ink">Why here?</strong> {layerIndex === 0 ? 'This convolution reads the image first.' : `Conv ${layerIndex + 1} runs once its input features are ready.`}
+              {' '}This filter appears {filterIndex === 0 ? 'first' : `at position ${filterIndex + 1}`} because the model stores its weights in output channel {filterIndex + 1}.
+              {' '}{layer.outputs === 1 ? 'This is the layer’s only output.' : 'The filters in this layer work side by side.'}</p>
+            <LayerSources layers={layers} sources={layer.sourceLayers} />
+            {measuredDescription && <p className="border-l-2 border-analysis pl-2.5">
+              <strong className="text-ink">{images.imageKind === 'example' ? 'On the example image.' : 'On this image.'}</strong>{' '}
+              {measuredDescription}
+            </p>}
+          </div>
+          <SelectedFilterImages images={images} filterIndex={filterIndex} />
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <button type="button" className={navButton} aria-label="Previous filter" onClick={previous}
             disabled={layerIndex === 0 && filterIndex === 0}>← Previous filter</button>
           <button type="button" className={navButton} aria-label="Next filter" onClick={next}
             disabled={layerIndex === layers.length - 1 && filterIndex === layer.outputs - 1}>Next filter →</button>
           {selectedAction}
         </div>
-      </div>
+      </section>
     </section>
   )
 }

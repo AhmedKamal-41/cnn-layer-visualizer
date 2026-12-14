@@ -1,0 +1,26 @@
+.explanation {
+  container-type: inline-size;
+}
+
+.content {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.content > :last-child {
+  max-width: 22rem;
+}
+
+@container (max-width: 38.999rem) {
+  .content > :last-child {
+    grid-row: 1;
+  }
+}
+
+@container (min-width: 39rem) {
+  .content {
+    grid-template-columns: minmax(0, 1.4fr) minmax(15rem, 1fr);
+    column-gap: 1.25rem;
+  }
+}

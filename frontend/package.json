@@ -4,8 +4,11 @@
   "private": true,
   "description": "ConvLens Frontend - Next.js application for CNN visualization",
   "scripts": {
+    "predev": "node scripts/prepare-filter-previews.cjs",
     "dev": "next dev",
+    "predev:custom": "node scripts/prepare-filter-previews.cjs",
     "dev:custom": "cross-env NEXT_PUBLIC_API_URL=http://localhost:8000 next dev",
+    "prebuild": "node scripts/prepare-filter-previews.cjs",
     "build": "next build",
     "start": "node ./node_modules/next/dist/bin/next start -H 0.0.0.0",
     "lint": "next lint",

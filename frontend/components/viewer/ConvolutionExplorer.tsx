@@ -18,14 +18,14 @@ function FilterResult({ data, layer, filterIndex, originalUrl }: {
   const interpretation = layer.interpretations?.[filterIndex]
   const strongestInput = layer.kernel_inputs?.[filterIndex]
   const kernelSize = layer.kernel_size.join(' × ')
-  const pooled = layer.response_sheet.tile_height < layer.output_size[0]
-    || layer.response_sheet.tile_width < layer.output_size[1]
+  const sheet = layer.response_sheet
+  const pooled = sheet && (sheet.tile_height < layer.output_size[0] || sheet.tile_width < layer.output_size[1])
   return (
     <>
       <div className={styles.previewPair}>
         <Preview label="Input image" caption="Model input crop" url={data.input_url} />
         <Preview label="Combined filter result" caption={`${layer.output_size.join(' × ')} before activation`}
-          url={layer.response_sheet.url} sheet={layer.response_sheet} tile={filterIndex} />
+          url={sheet?.url} sheet={sheet} tile={filterIndex} />
       </div>
       <p className="mt-2 text-xs leading-snug text-muted">
         Gray is zero. Lighter is positive, darker is negative.

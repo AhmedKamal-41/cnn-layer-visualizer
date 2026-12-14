@@ -183,7 +183,7 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
     setShowChannels(false)
   }
 
-  function openGuideExample(nextLayer: number, nextFilter: number) {
+  function viewFilterResult(nextLayer: number, nextFilter: number) {
     selectFilter(nextLayer, nextFilter)
     requestAnimationFrame(() => {
       explorerRef.current?.focus({ preventScroll: true })
@@ -203,7 +203,8 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
 
   return (
     <div className="w-full space-y-3">
-      <ConvolutionFilterGuide modelId={modelId} data={data} layerIndex={layerIndex} onSelectFilter={openGuideExample} />
+      <ConvolutionFilterGuide modelId={modelId} data={data} layerIndex={layerIndex} filterIndex={filterIndex}
+        onSelectFilter={selectFilter} onViewFilter={viewFilterResult} />
       <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
         className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
         <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>

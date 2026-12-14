@@ -1,9 +1,13 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult, type FilterGroup } from '@/lib/api'
 import { getLayerFilterGroups } from '@/lib/convolution-groups'
 import { getConvolutionOrder, getFilterOrderHref } from '@/lib/convolution-order'
+import { loadFilterOrderCatalog, type FilterOrderCatalog } from '@/lib/filter-order-catalog'
+import { recordedFilterOrder } from '@/lib/recorded-filter-order'
+import { responseDescription } from '@/lib/filter-response'
+import ActualFilterOrder from '@/components/models/ActualFilterOrder'
 import FilterOrderExplanation from '@/components/models/FilterOrderExplanation'
 import ReferenceFilterSequence from '@/components/models/ReferenceFilterSequence'
 import styles from './ConvolutionFilterGuide.module.css'
@@ -89,11 +93,13 @@ function LayerRow({ layer, index, expanded, onToggle, onSelectFilter }: {
   )
 }
 
-export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSelectFilter }: {
+export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filterIndex, onSelectFilter, onViewFilter }: {
   modelId?: string
   data: ConvolutionResult
   layerIndex: number
+  filterIndex: number
   onSelectFilter: (layer: number, filter: number) => void
+  onViewFilter: (layer: number, filter: number) => void
 }) {
   const [allLayers, setAllLayers] = useState(false)
   const [expandedLayer, setExpandedLayer] = useState<number | null>(null)
@@ -101,6 +107,18 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSe
   const listId = useId()
   const { layers, reference_guide: references } = data
   const architecture = getConvolutionOrder(modelId)
+  const [modelCatalog, setModelCatalog] = useState<FilterOrderCatalog>()
+  useEffect(() => {
+    if (!modelId || !architecture) return
+    let active = true
+    loadFilterOrderCatalog(modelId).then(result => {
+      if (active) setModelCatalog(result)
+    }).catch(() => {
+      // All recorded filters remain available if the optional architecture data cannot be loaded.
+    })
+    return () => { active = false }
+  }, [modelId, architecture])
+  const catalog = useMemo(() => recordedFilterOrder(layers, modelId, modelCatalog), [layers, modelId, modelCatalog])
   const start = allLayers ? 0 : Math.min(layerIndex, Math.max(0, layers.length - 2))
   const visibleLayers = allLayers ? layers : layers.slice(start, start + 2)
 
@@ -108,24 +126,38 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSe
     <section id="convolution-filter-guide" aria-labelledby={headingId} tabIndex={-1}
       className={`${styles.guide} w-full scroll-mt-20 rounded-2xl border border-line bg-surface p-3 text-left sm:p-4`}>
       <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">Filters by convolution</h2>
-      <p className="mt-0.5 text-xs leading-snug text-muted">
-        {layers.some(layer => !layer.filter_groups?.length) ? <>
-          This saved analysis has limited pattern details.{' '}
-          <a href="/#get-started" className="font-medium text-accent underline">Run a new analysis</a> to compare learned weights in every convolution.
-        </> : 'Open a layer to see what its filters do. Named matches describe patterns in the learned weights.'}
-      </p>
-      <ul id={listId} className={`mt-2 border-y border-line ${allLayers ? styles.fullList : ''}`}>
-        {visibleLayers.map((layer, offset) => {
-          const index = start + offset
-          return <LayerRow key={index} layer={layer} index={index} expanded={expandedLayer === index}
-            onToggle={() => setExpandedLayer(expandedLayer === index ? null : index)}
-            onSelectFilter={filter => {
-              setAllLayers(false)
+      <ActualFilterOrder catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
+        onSelect={onSelectFilter} measuredDescription={responseDescription(layers[layerIndex], filterIndex)}
+        selectedAction={<button type="button" className="min-h-8 text-xs font-semibold text-accent underline"
+          onClick={() => onViewFilter(layerIndex, filterIndex)}>View filter result</button>} />
+      {layers.some(layer => !layer.filter_groups?.length && !layer.interpretations?.length) && (
+        <p className="mt-1 text-xs leading-snug text-muted">Some layers in this saved analysis have only operation details.{' '}
+          <a href="/#get-started" className="font-medium text-accent underline">Run a new analysis</a> for current weight-pattern descriptions.</p>
+      )}
+      <details className="mt-2">
+        <summary className="min-h-7 w-fit cursor-pointer content-center text-xs font-semibold text-accent hover:underline">Browse filters by pattern</summary>
+        <ul id={listId} className={`mt-1 border-y border-line ${allLayers ? styles.fullList : ''}`}>
+          {visibleLayers.map((layer, offset) => {
+            const index = start + offset
+            return <LayerRow key={index} layer={layer} index={index} expanded={expandedLayer === index}
+              onToggle={() => setExpandedLayer(expandedLayer === index ? null : index)}
+              onSelectFilter={filter => {
+                setAllLayers(false)
+                setExpandedLayer(null)
+                onViewFilter(index, filter)
+              }} />
+          })}
+        </ul>
+        {layers.length > 2 && (
+          <button type="button" className="min-h-7 rounded text-xs font-semibold text-accent hover:underline"
+            aria-controls={listId} aria-expanded={allLayers} onClick={() => {
+              setAllLayers(!allLayers)
               setExpandedLayer(null)
-              onSelectFilter(index, filter)
-            }} />
-        })}
-      </ul>
+            }}>
+            {allLayers ? 'Show nearby convolutions' : `Show all ${layers.length} convolutions`}
+          </button>
+        )}
+      </details>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
         <details className={styles.glossary}>
           <summary className="min-h-7 cursor-pointer content-center text-xs font-semibold text-accent hover:underline">Why this order?</summary>
@@ -137,15 +169,6 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, onSe
             </a>}
           </div>
         </details>
-        {layers.length > 2 && (
-          <button type="button" className="min-h-7 rounded text-xs font-semibold text-accent hover:underline"
-            aria-controls={listId} aria-expanded={allLayers} onClick={() => {
-              setAllLayers(!allLayers)
-              setExpandedLayer(null)
-            }}>
-            {allLayers ? 'Show nearby convolutions' : `Show all ${layers.length} convolutions`}
-          </button>
-        )}
         {!!references?.length && (
           <details className={styles.glossary}>
             <summary className="min-h-7 cursor-pointer content-center text-xs font-medium text-accent hover:underline">Reference filter guide</summary>

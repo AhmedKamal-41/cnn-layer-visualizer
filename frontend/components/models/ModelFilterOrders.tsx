@@ -2,13 +2,49 @@
 
 import { useEffect, useState } from "react";
 import { getConvolutionOrder, getFilterOrderAnchor } from "@/lib/convolution-order";
+import { loadFilterOrderCatalog, type FilterOrderCatalog, type FilterOrderPreview } from "@/lib/filter-order-catalog";
 import { FAMILIES, MODELS } from "@/lib/models-data";
+import ActualFilterOrder, { InitialFilterOrder } from "./ActualFilterOrder";
 import FilterOrderExplanation from "./FilterOrderExplanation";
 import ReferenceFilterSequence from "./ReferenceFilterSequence";
 import styles from "./ModelFilterOrders.module.css";
 
-export default function ModelFilterOrders() {
-  const [selectedModel, setSelectedModel] = useState(MODELS[0].id);
+function ModelCatalog({ modelId, preview }: { modelId: string; preview: FilterOrderPreview }) {
+  const [catalog, setCatalog] = useState<FilterOrderCatalog | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [selection, select] = useState({ layer: 0, filter: 0 });
+
+  useEffect(() => {
+    let active = true;
+    loadFilterOrderCatalog(modelId).then(data => {
+      if (active) setCatalog(data);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [modelId, attempt]);
+
+  if (catalog) return (
+    <ActualFilterOrder catalog={catalog} layerIndex={selection.layer} filterIndex={selection.filter}
+      onSelect={(layer, filter) => select({ layer, filter })} />
+  );
+  return (
+    <>
+      <InitialFilterOrder preview={preview} />
+      {failed
+        ? <p role="status" className="mt-2 text-sm text-body">The full filter order could not be loaded.{" "}
+          <button className="font-semibold text-accent underline" onClick={() => {
+            setFailed(false);
+            setAttempt(value => value + 1);
+          }}>Retry</button></p>
+        : <p role="status" className="sr-only">Loading the full filter order.</p>}
+    </>
+  );
+}
+
+export default function ModelFilterOrders({ previews }: { previews: Record<string, FilterOrderPreview> }) {
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
 
   useEffect(() => {
     function syncSelection() {
@@ -23,12 +59,10 @@ export default function ModelFilterOrders() {
   return (
     <section aria-labelledby="filter-order-heading" className="mb-12 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="filter-order-heading" className="text-xl font-semibold text-ink">
-          Why are the filters in this order?
-        </h2>
+        <h2 id="filter-order-heading" className="text-xl font-semibold text-ink">Filter order by model</h2>
         <label className="flex items-center gap-2 text-sm font-medium text-body">
           Model
-          <select value={selectedModel} onChange={(event) => {
+          <select value={selectedModel ?? MODELS[0].id} onChange={(event) => {
             const id = event.target.value;
             setSelectedModel(id);
             window.location.hash = getFilterOrderAnchor(id);
@@ -50,13 +84,18 @@ export default function ModelFilterOrders() {
           const anchor = getFilterOrderAnchor(model.id);
           return (
             <article key={model.id} id={anchor} tabIndex={-1} aria-labelledby={`${anchor}-heading`}
-              className={`${styles.panel} mt-4 scroll-mt-44 rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-body sm:scroll-mt-36`}>
-              <h3 id={`${anchor}-heading`} className="mb-2 text-base font-semibold text-ink">
-                How {model.name} uses its filters
+              className={`${styles.panel} mt-3 scroll-mt-40 rounded-xl border border-line bg-surface p-3 text-sm leading-snug text-body sm:scroll-mt-28 sm:p-4`}>
+              <h3 id={`${anchor}-heading`} className="text-base font-semibold text-ink">
+                {model.name} filter order
               </h3>
-              <div className="max-w-prose space-y-2">
-                <FilterOrderExplanation architecture={architecture} />
-              </div>
+              <p className="mb-3 mt-1 text-xs text-muted">Convolutions follow the model’s execution order. Inside each convolution, filters work side by side and are numbered by output channel.</p>
+              {selectedModel === model.id
+                ? <ModelCatalog modelId={model.id} preview={previews[model.id]} />
+                : <InitialFilterOrder preview={previews[model.id]} />}
+              <details className="mt-3 border-t border-line pt-2">
+                <summary className="w-fit cursor-pointer py-1 font-semibold text-accent">How {model.name} places its convolutions</summary>
+                <div className="pt-1"><FilterOrderExplanation architecture={architecture} /></div>
+              </details>
             </article>
           );
         })}

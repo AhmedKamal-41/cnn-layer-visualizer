@@ -1,9 +1,12 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import ModelEvidenceComparison from "@/components/ModelEvidenceComparison";
 import FamilyTables from "@/components/models/FamilyTables";
 import ModelFilterOrders from "@/components/models/ModelFilterOrders";
 import ModelScatterChart from "@/components/models/ModelScatterChart";
 import TierCards from "@/components/models/TierCards";
 import { FAMILIES, MODELS } from "@/lib/models-data";
+import { filtersPerPage, type FilterOrderCatalog, type FilterOrderPreview } from "@/lib/filter-order-catalog";
 
 export const metadata = {
   title: "Model Comparison · ConvLens",
@@ -11,7 +14,20 @@ export const metadata = {
     "Explore how each model uses its convolution filters and compare accuracy, speed, and size.",
 };
 
-export default function ModelsPage() {
+export default async function ModelsPage() {
+  const previews: Record<string, FilterOrderPreview> = Object.fromEntries(await Promise.all(
+    MODELS.map(async model => {
+      const file = path.join(process.cwd(), "public", "filter-orders", model.id + ".json");
+      const catalog: FilterOrderCatalog = JSON.parse(await readFile(file, "utf8"));
+      const first = catalog.layers[0];
+      return [model.id, {
+        layerName: first.name,
+        layerCount: catalog.layers.length,
+        outputs: first.outputs,
+        names: first.filterPatterns.slice(0, filtersPerPage).map(id => catalog.patterns[id].label),
+      }];
+    })
+  ));
   return (
     <div className="min-h-screen bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -29,7 +45,7 @@ export default function ModelsPage() {
           </p>
         </header>
 
-        <ModelFilterOrders />
+        <ModelFilterOrders previews={previews} />
 
         <div className="mb-12"><ModelEvidenceComparison /></div>
 

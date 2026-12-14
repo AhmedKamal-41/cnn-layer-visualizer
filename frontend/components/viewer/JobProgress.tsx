@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import type { JobResponse } from '@/lib/api'
 import { getConvolutionOrder, getFilterOrderHref } from '@/lib/convolution-order'
 import { readRecentJobs } from '@/lib/recent-jobs'
+import { layerHeadline, type LayerTakeaway } from '@/lib/layer-takeaway'
+import LayerFindings from './LayerFindings'
 
 const stages = [
   { key: 'model', label: 'Load model' },
@@ -20,6 +22,43 @@ interface Props {
   job: JobResponse | null
   unavailable: boolean
   reconnecting: boolean
+}
+
+function CompletedLayerFindings({ layers }: { layers: LayerTakeaway[] }) {
+  const [pinned, setPinned] = useState<number | null>(null)
+  const latest = layers.length - 1
+  const pinnedPosition = layers.findIndex(layer => layer.layer_index === pinned)
+  const position = pinnedPosition < 0 ? latest : pinnedPosition
+  const layer = layers[position]
+  const navClass = 'min-h-9 rounded-md border border-outline px-3 text-sm font-medium text-ink hover:bg-inset disabled:opacity-40'
+
+  return (
+    <section aria-label="What the layers found" className="mt-4 space-y-2 rounded-xl border border-line bg-canvas p-3 sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-base font-semibold text-ink">What the layers found</h3>
+        <span className="text-xs text-muted">{layers.length} {layers.length === 1 ? 'layer complete' : 'layers complete'}</span>
+      </div>
+      <label className="block text-sm font-medium text-body">
+        Browse completed convolutions
+        <select aria-label="Browse completed convolutions" value={pinnedPosition < 0 ? 'latest' : String(layer.layer_index)}
+          onChange={event => setPinned(event.target.value === 'latest' ? null : Number(event.target.value))}
+          className="mt-1 block min-h-9 w-full min-w-0 rounded-md border border-outline bg-surface px-2 text-sm font-normal text-ink">
+          <option value="latest">Follow latest (Conv {layers[latest].layer_index + 1})</option>
+          {layers.map(item => (
+            <option key={item.layer_index} value={item.layer_index}>Conv {item.layer_index + 1} · {layerHeadline(item)}</option>
+          ))}
+        </select>
+      </label>
+      <h4 className="break-words text-sm font-semibold text-ink">Conv {layer.layer_index + 1} · {layer.name}</h4>
+      <LayerFindings takeaway={layer} />
+      {layers.length > 1 && <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" aria-label="Previous layer" disabled={position === 0}
+          onClick={() => setPinned(layers[position - 1].layer_index)} className={navClass}>← Previous layer</button>
+        <button type="button" aria-label="Next layer" disabled={position === latest}
+          onClick={() => setPinned(layers[position + 1].layer_index)} className={navClass}>Next layer →</button>
+      </div>}
+    </section>
+  )
 }
 
 export default function JobProgress({ jobId, job, unavailable, reconnecting }: Props) {
@@ -76,6 +115,7 @@ export default function JobProgress({ jobId, job, unavailable, reconnecting }: P
             <p role="status" className={`mt-3 text-sm ${failed ? 'text-danger' : 'text-body'}`}>
               {job.message || (job.status === 'queued' ? 'Waiting for the worker.' : 'Reading the latest processing step.')}
             </p>
+            {!!job.layer_takeaways?.length && <CompletedLayerFindings layers={job.layer_takeaways} />}
             <ol aria-label="Processing steps" className="mt-6 divide-y divide-line border-t border-line">
               {stages.map((stage, index) => {
                 const active = index === current

@@ -1,6 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import type { LayerFinding } from '@/lib/layer-takeaway'
+import LayerTakeawayPanel from '@/components/viewer/LayerTakeawayPanel'
 import { JumpControl, navButton } from '@/components/viewer/ConvolutionControls'
 import SelectedFilterImages, { type FilterImages } from './SelectedFilterImages'
 import styles from './ActualFilterOrder.module.css'
@@ -79,13 +81,18 @@ type ActualFilterOrderProps = {
   filterIndex: number
   onSelect: (layer: number, filter: number) => void
   measuredDescription?: string
+  findings?: LayerFinding[]
+  findingsUnavailable?: boolean
   selectedAction?: ReactNode
   images: FilterImages
 }
 
-export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, selectedAction, images }: ActualFilterOrderProps) {
+export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, selectedAction, images, findings, findingsUnavailable }: ActualFilterOrderProps) {
   const { layers, patterns } = catalog
   const layer = layers[layerIndex]
+  const takeawayRef = useRef<HTMLDivElement>(null)
+  const filterRef = useRef<HTMLElement>(null)
+  const atLayerEnd = filterIndex === layer.outputs - 1
   const start = Math.floor(filterIndex / filtersPerPage) * filtersPerPage
   const visible = layer.filterPatterns.slice(start, start + filtersPerPage)
   const pattern = patterns[layer.filterPatterns[filterIndex]]
@@ -93,9 +100,20 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
     if (filterIndex > 0) onSelect(layerIndex, filterIndex - 1)
     else if (layerIndex > 0) onSelect(layerIndex - 1, layers[layerIndex - 1].outputs - 1)
   }
+  function focusTakeaway() {
+    takeawayRef.current?.focus({ preventScroll: true })
+    takeawayRef.current?.scrollIntoView({ block: 'start' })
+  }
+  function inspectFilter(layer: number, filter: number) {
+    onSelect(layer, filter)
+    requestAnimationFrame(() => {
+      filterRef.current?.focus({ preventScroll: true })
+      filterRef.current?.scrollIntoView({ block: 'start' })
+    })
+  }
   function next() {
-    if (filterIndex + 1 < layer.outputs) onSelect(layerIndex, filterIndex + 1)
-    else if (layerIndex + 1 < layers.length) onSelect(layerIndex + 1, 0)
+    if (atLayerEnd) focusTakeaway()
+    else onSelect(layerIndex, filterIndex + 1)
   }
   return (
     <section aria-label="Actual filter order" className="min-w-0 space-y-2">
@@ -121,7 +139,7 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
         </div>}
         <JumpControl label="Filter" index={filterIndex} count={layer.outputs} onJump={index => onSelect(layerIndex, index)} />
       </div>
-      <section aria-label="Selected filter explanation" className={`${styles.explanation} rounded-xl border border-line bg-canvas p-3 sm:p-4`}>
+      <section ref={filterRef} tabIndex={-1} aria-label="Selected filter explanation" className={`${styles.explanation} scroll-mt-20 rounded-xl border border-line bg-canvas p-3 sm:p-4`}>
         <h4 className="mb-2.5 text-base font-semibold leading-snug text-ink" aria-live="polite" aria-atomic="true">
           Filter {filterIndex + 1} · {pattern.label}
         </h4>
@@ -142,11 +160,21 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <button type="button" className={navButton} aria-label="Previous filter" onClick={previous}
             disabled={layerIndex === 0 && filterIndex === 0}>← Previous filter</button>
-          <button type="button" className={navButton} aria-label="Next filter" onClick={next}
-            disabled={layerIndex === layers.length - 1 && filterIndex === layer.outputs - 1}>Next filter →</button>
+          <button type="button" className={navButton} aria-label={atLayerEnd ? "View layer takeaway" : "Next filter"} onClick={next}>
+            {atLayerEnd ? `What did Conv ${layerIndex + 1} find? ↓` : "Next filter →"}</button>
           {selectedAction}
         </div>
       </section>
+      <div ref={takeawayRef} tabIndex={-1} className="scroll-mt-20">
+        <LayerTakeawayPanel catalog={catalog} findings={findings} unavailable={findingsUnavailable}
+          layerIndex={layerIndex} atLayerEnd={atLayerEnd} images={images}
+          onBrowseLayer={index => {
+            onSelect(index, 0)
+            requestAnimationFrame(focusTakeaway)
+          }}
+          onStartLayer={index => inspectFilter(index, 0)}
+          onInspect={filter => inspectFilter(layerIndex, filter)} />
+      </div>
     </section>
   )
 }

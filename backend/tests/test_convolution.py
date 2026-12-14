@@ -10,7 +10,7 @@ from PIL import Image
 from torch import nn
 
 from app.inspect.channel_steps import render_channel_step
-from app.inspect.convolution import _response_stats, capture_convolutions
+from app.inspect.convolution import _response_stats, capture_convolutions, summarize_layer
 
 
 def test_uniform_peaks_and_localized_signs():
@@ -22,6 +22,41 @@ def test_uniform_peaks_and_localized_signs():
     regions, area = _response_stats(outputs)
     assert regions == [-10, 10, 0, 1, -9]
     assert area == [100, 100, 0, 1, 1]
+
+
+def test_layer_takeaway_ranks_distinct_patterns_and_pools_all_raw_maps():
+    layer = nn.Conv2d(4, 4, 1, groups=2)
+    with torch.no_grad():
+        layer.weight.zero_()
+        layer.weight[:, 1] = -2
+    outputs = torch.zeros(4, 3, 3)
+    outputs[0].fill_(-2)
+    outputs[1].fill_(3)
+    outputs[2, 0, 0] = -18
+    outputs[3, 1, 1] = 18
+    patterns = [{"label": label, "explanation": label} for label in ["A", "A", "B", "C"]]
+    takeaway = summarize_layer(1, "branch", layer, outputs, patterns, *_response_stats(outputs))
+    first, second = takeaway["features"]
+    # Channel 1 has the strongest average although channels 2 and 3 have larger peaks.
+    assert (first["label"], first["filter_index"], first["mean_abs_response"]) == ("A", 1, 3)
+    assert (second["label"], second["filter_index"], second["mean_abs_response"]) == ("B", 2, 2)
+    assert first["strongest_input"] == 1 and second["strongest_input"] == 3
+    assert (second["peak_region"], second["strong_area_percent"]) == (-1, 11)
+    assert (takeaway["map_peak_region"], takeaway["map_strong_area_percent"]) == (1, 22)
+
+
+def test_layer_takeaway_distinguishes_scalar_and_silent_layers():
+    layer = nn.Conv2d(1, 2, 1)
+    patterns = [{"label": "mixing", "explanation": "Mixes inputs."}] * 2
+    outputs = torch.zeros(2, 1, 1)
+    silent = summarize_layer(0, "gate", layer, outputs, patterns, *_response_stats(outputs))
+    assert silent["features"] == []
+    assert (silent["map_peak_region"], silent["map_strong_area_percent"]) == (0, 0)
+    outputs[:, 0, 0] = torch.tensor([-7, 7])
+    scalar = summarize_layer(0, "gate", layer, outputs, patterns, *_response_stats(outputs))
+    assert len(scalar["features"]) == 1 and scalar["features"][0]["filter_index"] == 0
+    assert scalar["features"][0]["peak_region"] == -10
+    assert (scalar["map_peak_region"], scalar["map_strong_area_percent"]) == (10, 100)
 
 
 def test_every_conv_and_channel_in_execution_order_with_real_grouped_kernels(tmp_path):
@@ -39,11 +74,15 @@ def test_every_conv_and_channel_in_execution_order_with_real_grouped_kernels(tmp
         model[2].weight.zero_()
         model[2].weight[:, 1] = -0.25
         model[2].weight[0, 1] = 1
+        observed = []
         with capture_convolutions(
             model, image, {"mean": [0.5] * 3, "std": [0.25] * 3}, "demo", tmp_path,
+            on_layer=lambda done, total, name, elapsed, takeaway: observed.append(takeaway),
         ) as capture:
             model(image)
     first, deep = capture["layers"]
+    assert observed == [first["takeaway"], deep["takeaway"]]
+    assert observed[0]["features"][0]["mean_abs_response"] == 2 / 16
     assert [first["name"], deep["name"]] == ["0", "2"]
     assert len(first["interpretations"]) == 4
     assert deep["output_channels"] == 36

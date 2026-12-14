@@ -34,6 +34,7 @@ def run_inference(
     cam_layers: list[str],
     storage_dir: Path,
     on_progress: Callable[[str, int, str], None],
+    on_takeaway: Callable[[dict], None] | None = None,
 ) -> JobResult:
     start = time.monotonic()
     config = get_model_config(model_id)
@@ -69,16 +70,17 @@ def run_inference(
     )
     render_seconds = 0.0
 
-    def report_conv(done: int, total: int, name: str, elapsed: float) -> None:
+    def report_conv(done: int, total: int, name: str, elapsed: float, takeaway: dict) -> None:
         nonlocal render_seconds
-        render_seconds += elapsed
+        publish_start = time.monotonic()
+        if on_takeaway is not None:
+            on_takeaway(takeaway)
         if done == 1 or done * 9 // total != (done - 1) * 9 // total:
-            publish_start = time.monotonic()
             on_progress(
                 "prediction", 25 + min(9, done * 9 // total),
                 f"Recorded convolution {done} of {total} ({name}).",
             )
-            render_seconds += time.monotonic() - publish_start
+        render_seconds += elapsed + time.monotonic() - publish_start
 
     activations, handles = register_forward_hooks(model, layer_paths)
     try:

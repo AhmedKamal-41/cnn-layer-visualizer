@@ -1,8 +1,13 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult } from '@/lib/api'
 import { connectedInputs, filterPattern, responseDescription } from '@/lib/filter-response'
+import { getConvolutionOrder } from '@/lib/convolution-order'
+import { loadFilterOrderCatalog, type FilterOrderCatalog } from '@/lib/filter-order-catalog'
+import { recordedFindings } from '@/lib/layer-takeaway'
+import { recordedFilterOrder } from '@/lib/recorded-filter-order'
+import LayerTakeawayPanel from './LayerTakeawayPanel'
 import ConvolutionChannelSteps from './ConvolutionChannelSteps'
 import FilterResponseComparison from './FilterResponseComparison'
 import ConvolutionFilterGuide from './ConvolutionFilterGuide'
@@ -171,13 +176,28 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
   const [filterIndex, setFilterIndex] = useState(0)
   const [showChannels, setShowChannels] = useState(false)
   const explorerRef = useRef<HTMLElement>(null)
+  const checkpointRef = useRef<HTMLDivElement>(null)
+  const [browsingSummaries, setBrowsingSummaries] = useState(false)
+  const [modelCatalog, setModelCatalog] = useState<FilterOrderCatalog>()
+  useEffect(() => {
+    if (!modelId || !getConvolutionOrder(modelId)) return
+    let active = true
+    loadFilterOrderCatalog(modelId).then(result => {
+      if (active) setModelCatalog(result)
+    }).catch(() => {
+      // Saved outputs remain available when optional branch information is unavailable.
+    })
+    return () => { active = false }
+  }, [modelId])
+  const catalog = useMemo(() => recordedFilterOrder(layers, modelId, modelCatalog), [layers, modelId, modelCatalog])
+  const findings = useMemo(() => recordedFindings(layers, catalog), [layers, catalog])
   const layer = layers[layerIndex]
   const atLayerStart = filterIndex === 0
   const atLayerEnd = filterIndex === layer.output_channels - 1
-  const atLastFilter = atLayerEnd && layerIndex === layers.length - 1
   const primaryButton = 'inline-flex min-h-9 items-center justify-center rounded-lg bg-action px-3 text-sm font-semibold text-white hover:bg-action-hover'
 
   function selectFilter(nextLayer: number, nextFilter: number) {
+    setBrowsingSummaries(false)
     setLayerIndex(nextLayer)
     setFilterIndex(nextFilter)
     setShowChannels(false)
@@ -196,14 +216,18 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
     else selectFilter(layerIndex, filterIndex - 1)
   }
 
+  function focusTakeaway() {
+    checkpointRef.current?.focus({ preventScroll: true })
+    checkpointRef.current?.scrollIntoView({ block: 'start' })
+  }
   function next() {
-    if (atLayerEnd) selectFilter(layerIndex + 1, 0)
+    if (atLayerEnd) focusTakeaway()
     else selectFilter(layerIndex, filterIndex + 1)
   }
 
   return (
     <div className="w-full space-y-3">
-      <ConvolutionFilterGuide modelId={modelId} data={data} layerIndex={layerIndex} filterIndex={filterIndex}
+      <ConvolutionFilterGuide modelId={modelId} data={data} catalog={catalog} findings={findings} layerIndex={layerIndex} filterIndex={filterIndex}
         onSelectFilter={selectFilter} onViewFilter={viewFilterResult} />
       <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
         className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
@@ -224,11 +248,10 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
               onClick={previous} aria-label={atLayerStart && layerIndex > 0 ? 'Previous layer, last filter' : 'Previous filter'}>
               ←<span className={styles.directionLabel}> {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}</span>
             </button>
-            {atLastFilter ? <a href="#prediction-results" className={primaryButton}>View prediction results →</a>
-              : <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
-                aria-label={atLayerEnd ? 'Next layer, first filter' : 'Next filter'}>
-                <span className={styles.directionLabel}>{atLayerEnd ? 'Next layer' : 'Next filter'} </span>→
-              </button>}
+            <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
+                aria-label={atLayerEnd ? 'View layer takeaway' : 'Next filter'}>
+                <span className={styles.directionLabel}>{atLayerEnd ? 'Layer takeaway' : 'Next filter'} </span>{atLayerEnd ? '↓' : '→'}
+              </button>
           </div>
         </div>
         <ReferenceShortcuts key={layerIndex} layer={layer} onJump={index => selectFilter(layerIndex, index)} />
@@ -240,6 +263,17 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
           toggleChannels={() => setShowChannels(open => !open)} />
         {!showChannels && <FilterResponseComparison key={`comparison-${layerIndex}-${filterIndex}`} layer={layer}
           selected={filterIndex} firstLayer={layerIndex === 0} />}
+        {(atLayerEnd || browsingSummaries) && <div className="mt-3 scroll-mt-20" ref={checkpointRef} tabIndex={-1}>
+          <LayerTakeawayPanel catalog={catalog} findings={findings} layerIndex={layerIndex} atLayerEnd={atLayerEnd}
+            images={{ imageKind: 'analysis', inputUrl: data.input_url, responseUrl: layer.response_sheet?.url,
+              columns: layer.response_sheet?.columns, rows: layer.response_sheet?.rows, outputSize: layer.output_size }}
+            onBrowseLayer={index => {
+              selectFilter(index, 0)
+              setBrowsingSummaries(true)
+              requestAnimationFrame(focusTakeaway)
+            }}
+            onStartLayer={index => viewFilterResult(index, 0)} onInspect={filter => viewFilterResult(layerIndex, filter)} />
+        </div>}
       </section>
     </div>
   )

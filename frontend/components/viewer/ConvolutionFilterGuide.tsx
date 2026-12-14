@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult, type FilterGroup } from '@/lib/api'
 import { getLayerFilterGroups } from '@/lib/convolution-groups'
 import { getConvolutionOrder, getFilterOrderHref } from '@/lib/convolution-order'
-import { loadFilterOrderCatalog, type FilterOrderCatalog } from '@/lib/filter-order-catalog'
-import { recordedFilterOrder } from '@/lib/recorded-filter-order'
+import type { FilterOrderCatalog } from '@/lib/filter-order-catalog'
+import type { LayerFinding } from '@/lib/layer-takeaway'
 import { responseDescription } from '@/lib/filter-response'
 import ActualFilterOrder from '@/components/models/ActualFilterOrder'
 import FilterOrderExplanation from '@/components/models/FilterOrderExplanation'
@@ -93,9 +93,11 @@ function LayerRow({ layer, index, expanded, onToggle, onSelectFilter }: {
   )
 }
 
-export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filterIndex, onSelectFilter, onViewFilter }: {
+export default function ConvolutionFilterGuide({ modelId, data, catalog, findings, layerIndex, filterIndex, onSelectFilter, onViewFilter }: {
   modelId?: string
   data: ConvolutionResult
+  catalog: FilterOrderCatalog
+  findings: LayerFinding[]
   layerIndex: number
   filterIndex: number
   onSelectFilter: (layer: number, filter: number) => void
@@ -107,18 +109,6 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filt
   const listId = useId()
   const { layers, reference_guide: references } = data
   const architecture = getConvolutionOrder(modelId)
-  const [modelCatalog, setModelCatalog] = useState<FilterOrderCatalog>()
-  useEffect(() => {
-    if (!modelId || !architecture) return
-    let active = true
-    loadFilterOrderCatalog(modelId).then(result => {
-      if (active) setModelCatalog(result)
-    }).catch(() => {
-      // All recorded filters remain available if the optional architecture data cannot be loaded.
-    })
-    return () => { active = false }
-  }, [modelId, architecture])
-  const catalog = useMemo(() => recordedFilterOrder(layers, modelId, modelCatalog), [layers, modelId, modelCatalog])
   const selectedLayer = layers[layerIndex]
   const start = allLayers ? 0 : Math.min(layerIndex, Math.max(0, layers.length - 2))
   const visibleLayers = allLayers ? layers : layers.slice(start, start + 2)
@@ -127,7 +117,7 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filt
     <section id="convolution-filter-guide" aria-labelledby={headingId} tabIndex={-1}
       className={`${styles.guide} w-full scroll-mt-20 rounded-2xl border border-line bg-surface p-3 text-left sm:p-4`}>
       <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">Filters by convolution</h2>
-      <ActualFilterOrder catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
+      <ActualFilterOrder catalog={catalog} findings={findings} layerIndex={layerIndex} filterIndex={filterIndex}
         onSelect={onSelectFilter} measuredDescription={responseDescription(selectedLayer, filterIndex)}
         images={{ imageKind: 'analysis', inputUrl: data.input_url, responseUrl: selectedLayer.response_sheet?.url,
           columns: selectedLayer.response_sheet?.columns, rows: selectedLayer.response_sheet?.rows, outputSize: selectedLayer.output_size }}

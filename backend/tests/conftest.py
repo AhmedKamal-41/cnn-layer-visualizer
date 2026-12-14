@@ -50,7 +50,7 @@ def inference_result():
 
 @pytest.fixture
 def saved_inference(inference_result, monkeypatch):
-    def analyze(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, on_progress):
+    def analyze(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, on_progress, on_takeaway):
         image = storage_dir / job_id / "input.png"
         image.parent.mkdir(parents=True, exist_ok=True)
         image.write_bytes(image_bytes)

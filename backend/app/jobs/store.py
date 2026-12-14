@@ -108,19 +108,29 @@ class JobStore:
             record = json.loads(row["record"])
             record["status"] = "running"
             if row["kind"] == "analysis":
-                record.update(stage="model", message="Preparing the model", progress=1)
+                record.update(stage="model", message="Preparing the model", progress=1, layer_takeaways=[])
             db.execute("UPDATE jobs SET status='running',record=?,attempts=attempts+1 WHERE id=?",
                        (json.dumps(record), row["id"]))
             return row["kind"], row["id"]
 
     def work(self, job_id):
         with self.db() as db:
-            return db.execute("SELECT record,source,image,params FROM jobs WHERE id=?", (job_id,)).fetchone()
+            return db.execute("SELECT record,source,image,params,attempts FROM jobs WHERE id=?", (job_id,)).fetchone()
 
     def report(self, job_id, stage, percent, message):
         with self.db(write=True) as db:
             db.execute("UPDATE jobs SET record=json_set(record,'$.stage',?,'$.progress',?,'$.message',?) "
                        "WHERE id=? AND status='running'", (stage, percent, message, job_id))
+
+    def report_layer(self, job_id, attempt, takeaway):
+        # Append once, in execution order. Retried work starts with a fresh array.
+        with self.db(write=True) as db:
+            db.execute(
+                "UPDATE jobs SET record=json_insert(record,'$.layer_takeaways[#]',json(?)) "
+                "WHERE id=? AND attempts=? AND status='running' "
+                "AND json_array_length(record,'$.layer_takeaways')=?",
+                (json.dumps(takeaway, allow_nan=False), job_id, attempt, takeaway["layer_index"]),
+            )
 
     def remove_partial_artifacts(self, job_id):
         path = self.storage_dir / job_id
@@ -149,7 +159,7 @@ class JobStore:
                     record["message"] = ("Worker restarted. Waiting to resume analysis." if retry else
                                          "The worker repeatedly stopped during this analysis. Try a smaller image.")
                     if retry:
-                        record.update(stage="queued", progress=0)
+                        record.update(stage="queued", progress=0, layer_takeaways=[])
                     else:
                         self.remove_partial_artifacts(row["id"])
                         record["expires_at"] = datetime.fromtimestamp(expires, timezone.utc).isoformat()

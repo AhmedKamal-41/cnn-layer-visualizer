@@ -50,10 +50,52 @@ def _response_stats(output: torch.Tensor) -> tuple[list[int], list[int]]:
     return (region * sign).flatten().tolist(), area_percent.tolist()
 
 
+def summarize_layer(layer_index, name, conv, responses, patterns, peak_regions, strong_area):
+    """Rank distinct weight patterns using their responses on this image and layer only."""
+    magnitudes = responses.abs()
+    strengths = magnitudes.mean(dim=(1, 2)).tolist()
+    pooled_peak, pooled_area = _response_stats(magnitudes.mean(dim=0, keepdim=True))
+    best_by_label = {}
+    for index, strength in enumerate(strengths):
+        label = patterns[index]["label"]
+        previous = best_by_label.get(label)
+        if strength > 0 and (previous is None or strength > strengths[previous]):
+            best_by_label[label] = index
+
+    # Equal magnitudes retain the lower output channel, including ties between labels.
+    winners = sorted(best_by_label.values(), key=lambda i: (-strengths[i], i))[:2]
+    features = []
+    for index in winners:
+        weights = conv.weight[index].detach()
+        group = index // (conv.out_channels // conv.groups)
+        strongest_input = int(weights.square().sum(dim=(1, 2)).argmax()) + group * weights.shape[0]
+        features.append({
+            "filter_index": index,
+            "label": patterns[index]["label"],
+            "explanation": patterns[index]["explanation"],
+            "mean_abs_response": strengths[index],
+            "peak_region": peak_regions[index],
+            "strong_area_percent": strong_area[index],
+            "strongest_input": strongest_input,
+        })
+    return {
+        "layer_index": layer_index,
+        "name": name,
+        "input_channels": conv.in_channels,
+        "output_channels": conv.out_channels,
+        "kernel_size": list(conv.kernel_size),
+        "groups": conv.groups,
+        "output_size": list(responses.shape[-2:]),
+        "map_peak_region": pooled_peak[0],
+        "map_strong_area_percent": pooled_area[0],
+        "features": features,
+    }
+
+
 @contextmanager
 def capture_convolutions(
     model: nn.Module, input_tensor: torch.Tensor, normalization: dict, job_id: str,
-    storage_dir: Path, on_layer: Callable[[int, int, str, float], None] | None = None,
+    storage_dir: Path, on_layer: Callable[[int, int, str, float, dict], None] | None = None,
 ):
     """Write previews immediately to keep at most one convolution's outputs in memory."""
     directory = storage_dir / job_id / "convolution"
@@ -107,9 +149,16 @@ def capture_convolutions(
                 slices.cpu().numpy(), directory / f"{layer_index}-weights.png", storage_dir
             )
         metadata["filter_groups"] = filter_groups(weights.cpu().numpy(), metadata.get("interpretations"))
+        patterns = metadata.get("interpretations")
+        if patterns is None:
+            patterns = [None] * conv.out_channels
+            for pattern in metadata["filter_groups"]:
+                for index in pattern["filter_indices"]:
+                    patterns[index] = pattern
+        metadata["takeaway"] = summarize_layer(layer_index, name, conv, responses, patterns, peak_regions, strong_area)
         layers.append(metadata)
         if on_layer is not None:
-            on_layer(len(layers), len(handles), name, monotonic() - started)
+            on_layer(len(layers), len(handles), name, monotonic() - started, metadata["takeaway"])
 
     handles = []
     try:

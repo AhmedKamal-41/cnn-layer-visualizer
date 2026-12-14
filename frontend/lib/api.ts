@@ -2,6 +2,8 @@
  * Backend API client using fetch()
  */
 
+import type { LayerTakeaway } from './layer-takeaway'
+
 // Get API base URL from environment or use relative path for local dev
 // Next.js replaces NEXT_PUBLIC_* variables at build time with their actual values
 declare const process: {
@@ -73,6 +75,7 @@ export interface FilterGroup {
 }
 
 export interface ConvolutionLayer {
+  takeaway?: LayerTakeaway | null
   name: string
   input_channels: number
   output_channels: number
@@ -118,6 +121,7 @@ export async function getConvolutionChannel(
 
 export interface JobResponse {
   job_id: string
+  layer_takeaways?: LayerTakeaway[]
   model?: Pick<Model, 'id' | 'display_name'>
   model_id?: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'

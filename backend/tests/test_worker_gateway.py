@@ -18,12 +18,18 @@ def test_gateway_can_reopen_real_inference_and_serve_worker_images(
     transport = httpx.ASGITransport(app=worker)
     stages = []
 
-    def inspect_progress(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, on_progress):
+    observed_layers = []
+
+    def inspect_progress(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, on_progress, on_takeaway):
         def record(stage, percent, message):
             stages.append((stage, percent))
             on_progress(stage, percent, message)
 
-        return run_inference(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, record)
+        def record_layer(takeaway):
+            observed_layers.append(takeaway)
+            on_takeaway(takeaway)
+
+        return run_inference(job_id, model_id, image_bytes, top_k, cam_layers, storage_dir, record, record_layer)
 
     monkeypatch.setattr("app.jobs.durable.run_inference", inspect_progress)
     with TestClient(create_gateway("http://analysis-worker", [], transport)) as first:
@@ -50,6 +56,8 @@ def test_gateway_can_reopen_real_inference_and_serve_worker_images(
         assert results["status"] == "succeeded"
         assert results["job_id"] == job_id
         convolution = results["convolution"]
+        assert [layer["takeaway"] for layer in convolution["layers"]] == observed_layers
+        assert [item["layer_index"] for item in observed_layers] == list(range(20))
         assert any("Sobel" in ref["label"] for ref in convolution["reference_guide"])
         for layer in convolution["layers"]:
             indices = [i for group in layer["filter_groups"] for i in group["filter_indices"]]
@@ -106,4 +114,5 @@ def test_saved_job_without_channel_steps_can_still_show_its_results(
     assert result["prediction"]["topk"][0]["class_name"] == "tabby"
     assert result["convolution"].get("reference_guide") is None
     assert result["convolution"]["layers"][0].get("filter_groups") is None
+    assert result["convolution"]["layers"][0].get("takeaway") is None
     assert client.get(f"{path}/convolutions/0/filters/0/channels/0").status_code == 404

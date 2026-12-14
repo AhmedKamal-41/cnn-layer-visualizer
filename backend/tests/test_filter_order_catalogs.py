@@ -82,3 +82,29 @@ def test_sample_preview_assets_cover_every_channel(model_id):
                 assert sheet.size == (columns * min(width, limit), rows * min(height, limit))
                 sheet.verify()
         assert packed.read(1) == b""
+
+
+@pytest.mark.parametrize("model_id", [model["id"] for model in REGISTRY])
+def test_sample_takeaways_use_the_same_filters_and_image_as_the_previews(model_id):
+    previews = CATALOGS.parent / "filter-previews"
+    sample = json.loads((previews / "takeaways" / f"{model_id}.json").read_bytes())
+    measurements = (previews / "measurements" / f"{model_id}.bin").read_bytes()
+    catalog = load_catalog(model_id)
+    assert sample["model_id"] == model_id and len(sample["layers"]) == len(catalog["layers"])
+    offset = 0
+    for i, (summary, layer) in enumerate(zip(sample["layers"], catalog["layers"])):
+        assert (summary["layer_index"], summary["name"], summary["output_channels"]) == (i, layer["name"], layer["outputs"])
+        features = summary["features"]
+        assert len(features) <= 2 and len({item["label"] for item in features}) == len(features)
+        assert features == sorted(features, key=lambda item: (-item["mean_abs_response"], item["filter_index"]))
+        assert 0 <= summary["map_strong_area_percent"] <= 100
+        assert 0 <= summary["map_peak_region"] <= 10 and bool(summary["map_peak_region"]) == bool(features)
+        for item in features:
+            channel = item["filter_index"]
+            pattern = catalog["patterns"][layer["filterPatterns"][channel]]
+            assert (item["label"], item["explanation"]) == (pattern["label"], pattern["explanation"])
+            assert item["strongest_input"] == layer["strongestInputs"][channel]
+            assert item["mean_abs_response"] > 0
+            at = 2 * (offset + channel)
+            assert [item["peak_region"] + 10, item["strong_area_percent"]] == list(measurements[at:at + 2])
+        offset += layer["outputs"]

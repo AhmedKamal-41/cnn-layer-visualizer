@@ -90,6 +90,7 @@ class DurableJobService:
                     record.result = run_inference(
                         job_id, record.model_id, work["image"], top_k, layers, self.storage_dir,
                         lambda stage, percent, message: self.store.report(job_id, stage, percent, message),
+                        lambda takeaway: self.store.report_layer(job_id, work["attempts"], takeaway),
                     )
                 record.stage = "complete"
                 record.progress = 100

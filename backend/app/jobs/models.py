@@ -137,6 +137,27 @@ class FilterGroup(FilterPattern):
     filter_indices: list[int]
 
 
+class LayerFeature(FilterPattern):
+    filter_index: int
+    mean_abs_response: float
+    peak_region: int
+    strong_area_percent: int
+    strongest_input: int
+
+
+class LayerTakeaway(BaseModel):
+    layer_index: int
+    name: str
+    input_channels: int
+    output_channels: int
+    kernel_size: tuple[int, int]
+    groups: int
+    output_size: tuple[int, int]
+    map_peak_region: int
+    map_strong_area_percent: int
+    features: list[LayerFeature]
+
+
 class ConvolutionLayer(BaseModel):
     channel_steps: bool = False
     name: str
@@ -152,6 +173,7 @@ class ConvolutionLayer(BaseModel):
     kernel_inputs: Optional[list[int]] = None
     interpretations: Optional[list[FilterInterpretation]] = None
     filter_groups: Optional[list[FilterGroup]] = None
+    takeaway: Optional[LayerTakeaway] = None
 
 
 class ConvolutionInfo(BaseModel):
@@ -189,6 +211,7 @@ class JobRecord(BaseModel):
     expires_at: Optional[datetime] = None
     progress: int = Field(default=0, ge=0, le=100, description="Job progress percentage (0-100)")
     message: Optional[str] = Field(default=None, description="Optional status message")
+    layer_takeaways: list[LayerTakeaway] = Field(default_factory=list)
     result: Optional[JobResult] = Field(default=None, description="Job result data (null until completion)")
 
     class Config:

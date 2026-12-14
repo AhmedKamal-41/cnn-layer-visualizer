@@ -22,6 +22,7 @@ export default function LayerTakeawayPanel({ findings, catalog, layerIndex, atLa
   const [listOpen, setListOpen] = useState(false)
   const atLast = layerIndex === catalog.layers.length - 1
   const finding = findings?.[layerIndex]
+  const exampleFilter = finding && ('kind' in finding ? finding.examples[0]?.index : finding.features[0]?.filter_index)
   return (
     <section aria-label="Layer takeaway" className="scroll-mt-20 rounded-xl border border-accent-line bg-surface p-3 sm:p-4">
       <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -32,6 +33,8 @@ export default function LayerTakeawayPanel({ findings, catalog, layerIndex, atLa
           onSelectFilter={onInspect} expanded={atLayerEnd} />
         : <p role="status" className="text-sm text-muted">{unavailable ? 'The layer measurements could not be loaded.' : 'Loading layer measurements…'}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-1.5 text-xs font-semibold">
+        {images.imageKind === 'analysis' && exampleFilter != null && <button type="button" className="min-h-8 text-accent underline"
+          onClick={() => onInspect(exampleFilter)}>View example output from filter {exampleFilter + 1}</button>}
         {atLayerEnd && !atLast && <button type="button" className="min-h-9 rounded-md border border-accent-line px-2.5 text-accent hover:bg-tint"
           onClick={() => onStartLayer(layerIndex + 1)}>Start Conv {layerIndex + 2} filters →</button>}
         {layerIndex > 0 && <button type="button" className="min-h-8 text-accent hover:underline"

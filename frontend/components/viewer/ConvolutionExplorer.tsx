@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LayerSources } from '@/components/models/ActualFilterOrder'
 import { getImageUrl, type ConvolutionLayer, type ConvolutionResult } from '@/lib/api'
 import { connectedInputs, filterPattern, responseDescription } from '@/lib/filter-response'
 import { getConvolutionOrder } from '@/lib/convolution-order'
@@ -11,7 +12,7 @@ import LayerTakeawayPanel from './LayerTakeawayPanel'
 import ConvolutionChannelSteps from './ConvolutionChannelSteps'
 import FilterResponseComparison from './FilterResponseComparison'
 import ConvolutionFilterGuide from './ConvolutionFilterGuide'
-import { JumpControl, navButton, Preview } from './ConvolutionControls'
+import { navButton, Preview } from './ConvolutionControls'
 import styles from './ConvolutionExplorer.module.css'
 
 function FilterResult({ data, layer, filterIndex, originalUrl }: {
@@ -29,7 +30,7 @@ function FilterResult({ data, layer, filterIndex, originalUrl }: {
     <>
       <div className={styles.previewPair}>
         <Preview label="Input image" caption="Model input crop" url={data.input_url} />
-        <Preview label="Combined filter result" caption={`${layer.output_size.join(' × ')} before activation`}
+        <Preview label={`Filter ${filterIndex + 1} output`} caption={`${layer.output_size.join(' × ')} before activation`}
           url={sheet?.url} sheet={sheet} tile={filterIndex} />
       </div>
       <p className="mt-2 text-xs leading-snug text-muted">
@@ -87,9 +88,10 @@ function ReferenceShortcuts({ layer, onJump }: { layer: ConvolutionLayer; onJump
   )
 }
 
-function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, showChannels, toggleChannels }: {
+function FilterWalkthrough({ jobId, data, catalog, layerIndex, filterIndex, originalUrl, showChannels, toggleChannels }: {
   jobId: string
   data: ConvolutionResult
+  catalog: FilterOrderCatalog
   layerIndex: number
   filterIndex: number
   originalUrl?: string
@@ -135,6 +137,9 @@ function FilterWalkthrough({ jobId, data, layerIndex, filterIndex, originalUrl, 
             Adding {productsPerPosition === 1 ? 'that product' : `those ${productsPerPosition} products`} and any bias
             gives one value in output channel {filterIndex + 1}.
           </p>
+          <p className="mt-1">Its place in the filter list comes from this output channel number.
+            {layer.output_channels > 1 && ' Filters in this convolution work side by side.'}</p>
+          <LayerSources layers={catalog.layers} sources={catalog.layers[layerIndex].sourceLayers} />
         </details>
         {!layer.channel_steps && (
           <p className="mt-3 text-xs text-muted">
@@ -177,7 +182,6 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
   const [showChannels, setShowChannels] = useState(false)
   const explorerRef = useRef<HTMLElement>(null)
   const checkpointRef = useRef<HTMLDivElement>(null)
-  const [browsingSummaries, setBrowsingSummaries] = useState(false)
   const [modelCatalog, setModelCatalog] = useState<FilterOrderCatalog>()
   useEffect(() => {
     if (!modelId || !getConvolutionOrder(modelId)) return
@@ -197,7 +201,6 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
   const primaryButton = 'inline-flex min-h-9 items-center justify-center rounded-lg bg-action px-3 text-sm font-semibold text-white hover:bg-action-hover'
 
   function selectFilter(nextLayer: number, nextFilter: number) {
-    setBrowsingSummaries(false)
     setLayerIndex(nextLayer)
     setFilterIndex(nextFilter)
     setShowChannels(false)
@@ -227,53 +230,45 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
 
   return (
     <div className="w-full space-y-3">
-      <ConvolutionFilterGuide modelId={modelId} data={data} catalog={catalog} findings={findings} layerIndex={layerIndex} filterIndex={filterIndex}
+      <ConvolutionFilterGuide catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
         onSelectFilter={selectFilter} onViewFilter={viewFilterResult} />
       <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
         className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
-        <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>
-        <p className={`${styles.intro} text-sm text-muted`}>Layers follow execution order. Each filter produces one output channel.</p>
-
-        <div className={`${styles.toolbar} mt-2.5`}>
-          <label className={`${styles.layerPicker} text-sm font-semibold text-body`}>
-            Layer
-            <select aria-label="Convolution layer" className="min-h-9 min-w-0 flex-1 rounded-lg border border-outline bg-surface px-2 text-sm font-normal text-ink"
-              value={layerIndex} onChange={event => selectFilter(Number(event.target.value), 0)}>
-              {layers.map((item, index) => <option key={index} value={index}>{index + 1} of {layers.length} · {item.name}</option>)}
-            </select>
-          </label>
-          <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.output_channels} onJump={index => selectFilter(layerIndex, index)} />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Convolution explorer</h2>
+          <a href="#convolution-filter-guide" className="py-1.5 text-xs font-semibold text-accent underline">Back to filter order ↑</a>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 break-words text-sm text-body"><strong>Conv {layerIndex + 1} of {layers.length}</strong> · <span className="font-mono text-xs">{layer.name}</span></p>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={`${navButton} min-w-9`} disabled={layerIndex === 0 && atLayerStart}
               onClick={previous} aria-label={atLayerStart && layerIndex > 0 ? 'Previous layer, last filter' : 'Previous filter'}>
-              ←<span className={styles.directionLabel}> {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}</span>
+              ← {atLayerStart && layerIndex > 0 ? 'Previous layer' : 'Previous filter'}
             </button>
             <button type="button" className={`${primaryButton} min-w-9 gap-1`} onClick={next}
-                aria-label={atLayerEnd ? 'View layer takeaway' : 'Next filter'}>
-                <span className={styles.directionLabel}>{atLayerEnd ? 'Layer takeaway' : 'Next filter'} </span>{atLayerEnd ? '↓' : '→'}
-              </button>
+              aria-label={atLayerEnd ? 'View layer takeaway' : 'Next filter'}>
+              {atLayerEnd ? 'Layer takeaway ↓' : 'Next filter →'}
+            </button>
           </div>
         </div>
         <ReferenceShortcuts key={layerIndex} layer={layer} onJump={index => selectFilter(layerIndex, index)} />
         <span className="sr-only" aria-live="polite">
           Layer {layerIndex + 1} of {layers.length}, filter {filterIndex + 1} of {layer.output_channels}.
         </span>
-        <FilterWalkthrough key={`${layerIndex}-${filterIndex}`} jobId={jobId} data={data} layerIndex={layerIndex}
+        <FilterWalkthrough key={`${layerIndex}-${filterIndex}`} jobId={jobId} data={data} catalog={catalog} layerIndex={layerIndex}
           filterIndex={filterIndex} originalUrl={originalUrl} showChannels={showChannels}
           toggleChannels={() => setShowChannels(open => !open)} />
         {!showChannels && <FilterResponseComparison key={`comparison-${layerIndex}-${filterIndex}`} layer={layer}
           selected={filterIndex} firstLayer={layerIndex === 0} />}
-        {(atLayerEnd || browsingSummaries) && <div className="mt-3 scroll-mt-20" ref={checkpointRef} tabIndex={-1}>
+        <div className="mt-3 scroll-mt-20" ref={checkpointRef} tabIndex={-1}>
           <LayerTakeawayPanel catalog={catalog} findings={findings} layerIndex={layerIndex} atLayerEnd={atLayerEnd}
-            images={{ imageKind: 'analysis', inputUrl: data.input_url, responseUrl: layer.response_sheet?.url,
-              columns: layer.response_sheet?.columns, rows: layer.response_sheet?.rows, outputSize: layer.output_size }}
+            images={{ imageKind: 'analysis' }}
             onBrowseLayer={index => {
               selectFilter(index, 0)
-              setBrowsingSummaries(true)
               requestAnimationFrame(focusTakeaway)
             }}
             onStartLayer={index => viewFilterResult(index, 0)} onInspect={filter => viewFilterResult(layerIndex, filter)} />
-        </div>}
+        </div>
       </section>
     </div>
   )

@@ -232,7 +232,7 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
   return (
     <div className="w-full space-y-3">
       <ConvolutionFilterGuide catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
-        onSelectFilter={selectFilter} onViewFilter={viewFilterResult} />
+        onSelectFilter={selectFilter} />
       <section ref={explorerRef} id="convolution-explorer" aria-label="Convolution explorer" tabIndex={-1}
         className={`${styles.explorer} w-full scroll-mt-20 rounded-2xl border border-line bg-canvas p-3 text-left sm:p-4`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">

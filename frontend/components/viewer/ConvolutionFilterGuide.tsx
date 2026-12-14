@@ -9,10 +9,9 @@ interface Props {
   layerIndex: number
   filterIndex: number
   onSelectFilter: (layer: number, filter: number) => void
-  onViewFilter: (layer: number, filter: number) => void
 }
 
-export default function ConvolutionFilterGuide({ catalog, layerIndex, filterIndex, onSelectFilter, onViewFilter }: Props) {
+export default function ConvolutionFilterGuide({ catalog, layerIndex, filterIndex, onSelectFilter }: Props) {
   const headingId = useId()
 
   return (
@@ -20,10 +19,10 @@ export default function ConvolutionFilterGuide({ catalog, layerIndex, filterInde
       className="w-full scroll-mt-20 space-y-2 rounded-2xl border border-line bg-surface p-3 text-left sm:p-4">
       <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">Filters by convolution</h2>
       <p className="text-xs leading-snug text-muted">
-        Convolutions are listed in execution order. Select a filter to see its result in the explorer.
+        Convolutions are listed in execution order. Selecting a filter updates the explorer below.
       </p>
       <FilterOrderIndex catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
-        onBrowse={onSelectFilter} onOpenFilter={onViewFilter} />
+        onBrowse={onSelectFilter} />
     </section>
   )
 }

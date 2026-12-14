@@ -34,10 +34,9 @@ interface Props {
   layerIndex: number
   filterIndex: number
   onBrowse: (layer: number, filter: number) => void
-  onOpenFilter?: (layer: number, filter: number) => void
 }
 
-export default function FilterOrderIndex({ catalog, layerIndex, filterIndex, onBrowse, onOpenFilter = onBrowse }: Props) {
+export default function FilterOrderIndex({ catalog, layerIndex, filterIndex, onBrowse }: Props) {
   const { layers, patterns } = catalog
   const layer = layers[layerIndex]
   const start = Math.floor(filterIndex / filtersPerPage) * filtersPerPage
@@ -57,7 +56,7 @@ export default function FilterOrderIndex({ catalog, layerIndex, filterIndex, onB
       </label>
       <p className="text-xs text-muted">Filters {start + 1} to {start + visible.length} of {layer.outputs}, in output-channel order.</p>
       <NumberedFilters start={start} names={visible.map(id => patterns[id].label)} selected={filterIndex}
-        onSelect={index => onOpenFilter(layerIndex, index)} />
+        onSelect={index => onBrowse(layerIndex, index)} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {layer.outputs > filtersPerPage && <div className="flex flex-wrap gap-3 text-xs font-semibold text-accent">
           <button type="button" aria-label="Show previous 8 filters" disabled={start === 0}
@@ -65,7 +64,7 @@ export default function FilterOrderIndex({ catalog, layerIndex, filterIndex, onB
           <button type="button" aria-label="Show next 8 filters" disabled={start + filtersPerPage >= layer.outputs}
             onClick={() => onBrowse(layerIndex, start + filtersPerPage)} className="min-h-8 disabled:opacity-40">Next 8 →</button>
         </div>}
-        <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.outputs} onJump={index => onOpenFilter(layerIndex, index)} />
+        <JumpControl key={layerIndex} label="Filter" index={filterIndex} count={layer.outputs} onJump={index => onBrowse(layerIndex, index)} />
       </div>
     </div>
   )

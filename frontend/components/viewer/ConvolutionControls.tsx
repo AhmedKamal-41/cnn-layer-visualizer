@@ -12,20 +12,21 @@ export function JumpControl({ label, index, count, onJump }: {
   const [number, setNumber] = useState(String(index + 1))
   useEffect(() => { setNumber(String(index + 1)) }, [index])
   return (
-    <form className="flex flex-wrap items-center gap-2" onSubmit={event => {
-      event.preventDefault()
-      const field = event.currentTarget.elements.namedItem('number') as HTMLInputElement
-      if (field.validity.valid) onJump(field.valueAsNumber - 1)
-    }}>
+    <div className="flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-2 text-sm font-semibold text-ink">
         {label}
-        <input type="number" inputMode="numeric" name="number" min={1} max={count}
-          step={1} required value={number} onChange={event => setNumber(event.target.value)} aria-label={`Jump to ${label.toLowerCase()}`}
+        <input type="number" inputMode="numeric" min={1} max={count}
+          step={1} required value={number} aria-label={`Jump to ${label.toLowerCase()}`}
+          onChange={event => {
+            const field = event.currentTarget
+            setNumber(field.value)
+            if (field.validity.valid) onJump(field.valueAsNumber - 1)
+          }}
+          onBlur={() => setNumber(String(index + 1))}
           className="min-h-9 w-[4rem] rounded-lg border border-outline bg-surface px-2 text-sm font-normal tabular-nums" />
       </label>
       <span className="text-sm text-muted">of {count}</span>
-      <button type="submit" aria-label={`Go to ${label.toLowerCase()}`} className={navButton}>Go</button>
-    </form>
+    </div>
   )
 }
 

@@ -1,8 +1,6 @@
 'use client'
 
 import { useRef, useState, useEffect, useMemo } from 'react'
-import { formatPrediction } from '@/lib/labels'
-import { useLabelMap } from '@/lib/useLabelMap'
 import { getImageUrl } from '@/lib/api'
 
 interface NetworkDiagramProps {
@@ -11,7 +9,6 @@ interface NetworkDiagramProps {
   onLayerSelect: (stage: string | null) => void
   inputImageUrl?: string
   predictionLabel?: string
-  predictionProb?: number
 }
 
 interface NodePosition {
@@ -33,12 +30,10 @@ export default function NetworkDiagram({
   onLayerSelect,
   inputImageUrl,
   predictionLabel,
-  predictionProb,
 }: NetworkDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [dimensions, setDimensions] = useState({ width: 800, height: 200 })
   const [hoveredStage, setHoveredStage] = useState<string | null>(null)
-  const labelMap = useLabelMap()
 
   // Setup ResizeObserver
   useEffect(() => {
@@ -286,7 +281,7 @@ export default function NetworkDiagram({
             </foreignObject>
           )}
 
-          {/* Right Prediction Card */}
+          {/* Final decision */}
           {layout.rightCard && (
             <foreignObject
               x={layout.rightCard.x}
@@ -295,26 +290,11 @@ export default function NetworkDiagram({
               height={layout.rightCard.height}
             >
               <div className="border border-line rounded-lg shadow-sm bg-surface p-4 h-full flex flex-col">
-                <h3 className="text-sm font-semibold text-body mb-2">Prediction</h3>
-                {predictionLabel && predictionProb !== undefined ? (
-                  <div className="flex-1 flex flex-col justify-center">
-                    {(() => {
-                      const formatted = formatPrediction(predictionLabel, predictionProb, predictionLabel, labelMap || undefined)
-                      return (
-                        <>
-                          <div className="text-lg font-bold text-ink truncate mb-1">{formatted.name}</div>
-                          {formatted.raw !== formatted.name && (
-                            <div className="text-xs text-muted mb-2">({formatted.raw})</div>
-                          )}
-                          <div className="text-2xl font-bold text-accent">{formatted.pct}%</div>
-                        </>
-                      )
-                    })()}
-                  </div>
+                <h3 className="text-sm font-semibold text-body mb-2">Decision</h3>
+                {predictionLabel ? (
+                  <p className="my-auto break-words text-lg font-bold leading-snug text-ink">{predictionLabel}</p>
                 ) : (
-                  <div className="flex-1 flex items-center justify-center">
-                    <p className="text-sm text-muted">Prediction pending</p>
-                  </div>
+                  <p className="my-auto text-sm text-muted">Prediction unavailable</p>
                 )}
               </div>
             </foreignObject>

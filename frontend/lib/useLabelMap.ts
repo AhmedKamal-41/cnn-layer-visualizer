@@ -63,10 +63,11 @@ async function loadImageNetIndex(): Promise<LabelMap | null> {
  * Hook to get ImageNet label map.
  * Returns null if not loaded yet (non-blocking).
  */
-export function useLabelMap(): LabelMap | null {
+export function useLabelMap(enabled = true): LabelMap | null {
   const [map, setMap] = useState<LabelMap | null>(cachedMap)
 
   useEffect(() => {
+    if (!enabled) return
     if (cachedMap) {
       setMap(cachedMap)
       return
@@ -77,7 +78,7 @@ export function useLabelMap(): LabelMap | null {
         setMap(loadedMap)
       }
     })
-  }, [])
+  }, [enabled])
 
   return map
 }

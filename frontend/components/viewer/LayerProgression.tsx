@@ -9,7 +9,7 @@ type LayerOverlay = {
 };
 
 type Props = {
-  prediction: string;
+  prediction?: string;
   confidence: number;
   layers: LayerOverlay[];
 };
@@ -42,8 +42,7 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-ink sm:text-xl">
-            Why the model thinks this is a{" "}
-            <span className="text-ink">{prediction}</span>
+            {prediction ? `Why the model thinks this is a ${prediction}` : "Grad-CAM by layer"}
           </h2>
           <p className="mt-1 text-xs text-muted sm:text-sm">
             Select a Grad-CAM stage to see its details below.
@@ -126,9 +125,12 @@ export default function LayerProgression({ prediction, confidence, layers }: Pro
               />
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-muted">
-            <span>Input</span>
-            <span>Decision</span>
+          <div className="mt-1 flex justify-between gap-3 text-[10px] text-muted">
+            <span className="shrink-0">Input</span>
+            <span className="min-w-0 break-words text-right">
+              {prediction && <span className="sr-only">Final decision: </span>}
+              {prediction || "Decision"}
+            </span>
           </div>
         </div>
       </div>

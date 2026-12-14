@@ -1,13 +1,14 @@
 'use client'
 
-import { useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import type { LayerFinding } from '@/lib/layer-takeaway'
 import LayerTakeawayPanel from '@/components/viewer/LayerTakeawayPanel'
-import { JumpControl, navButton } from '@/components/viewer/ConvolutionControls'
+import { navButton } from '@/components/viewer/ConvolutionControls'
+import FilterOrderIndex, { NumberedFilters } from './FilterOrderIndex'
 import SelectedFilterImages, { type FilterImages } from './SelectedFilterImages'
 import styles from './ActualFilterOrder.module.css'
 
-import { filtersPerPage, type FilterOrderCatalog, type FilterOrderLayer, type FilterOrderPreview } from '@/lib/filter-order-catalog'
+import type { FilterOrderCatalog, FilterOrderLayer, FilterOrderPreview } from '@/lib/filter-order-catalog'
 export type { FilterOrderCatalog, FilterOrderLayer } from '@/lib/filter-order-catalog'
 
 function inputDescription(layer: FilterOrderLayer, layerIndex: number, filterIndex: number) {
@@ -27,7 +28,7 @@ function inputDescription(layer: FilterOrderLayer, layerIndex: number, filterInd
   return description
 }
 
-function LayerSources({ layers, sources }: { layers: FilterOrderLayer[]; sources?: number[] }) {
+export function LayerSources({ layers, sources }: { layers: FilterOrderLayer[]; sources?: number[] }) {
   if (!sources?.length) return null
   const labels = sources.map(index => index === -1 ? 'the model input' : `Conv ${index + 1} (${layers[index].name})`)
   if (labels.length <= 3) return <p>This layer’s inputs trace back to {labels.join(', ')}.</p>
@@ -36,32 +37,6 @@ function LayerSources({ layers, sources }: { layers: FilterOrderLayer[]; sources
       <summary className="w-fit cursor-pointer font-medium text-accent">Trace this layer’s {labels.length} input sources</summary>
       <p className="mt-1 break-words">{labels.join(', ')}.</p>
     </details>
-  )
-}
-
-function NumberedFilters({ start, names, selected, onSelect }: {
-  start: number
-  names: string[]
-  selected: number
-  onSelect?: (index: number) => void
-}) {
-  return (
-    <ol start={start + 1} aria-label="Filters in output-channel order"
-      className="grid grid-cols-2 gap-1 sm:grid-cols-4">
-      {names.map((label, offset) => {
-        const index = start + offset
-        const active = selected === index
-        const style = `flex h-full w-full items-baseline gap-2 rounded-md border px-2 py-1.5 text-left text-xs leading-snug ${active ? 'border-accent bg-tint text-ink' : 'border-line bg-surface text-body'}`
-        const content = <><span aria-hidden="true" className="shrink-0 font-mono font-semibold text-accent">{index + 1}</span><span>{label}</span></>
-        return (
-          <li key={index} className="min-w-0">
-            {onSelect ? <button type="button" aria-label={`Filter ${index + 1}: ${label}`} aria-pressed={active}
-              className={style + ' hover:bg-tint'} onClick={() => onSelect(index)}>{content}</button>
-              : <span className={style}><span className="sr-only">Filter {index + 1}. </span>{content}</span>}
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 
@@ -83,18 +58,15 @@ type ActualFilterOrderProps = {
   measuredDescription?: string
   findings?: LayerFinding[]
   findingsUnavailable?: boolean
-  selectedAction?: ReactNode
   images: FilterImages
 }
 
-export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, selectedAction, images, findings, findingsUnavailable }: ActualFilterOrderProps) {
+export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, onSelect, measuredDescription, images, findings, findingsUnavailable }: ActualFilterOrderProps) {
   const { layers, patterns } = catalog
   const layer = layers[layerIndex]
   const takeawayRef = useRef<HTMLDivElement>(null)
   const filterRef = useRef<HTMLElement>(null)
   const atLayerEnd = filterIndex === layer.outputs - 1
-  const start = Math.floor(filterIndex / filtersPerPage) * filtersPerPage
-  const visible = layer.filterPatterns.slice(start, start + filtersPerPage)
   const pattern = patterns[layer.filterPatterns[filterIndex]]
   function previous() {
     if (filterIndex > 0) onSelect(layerIndex, filterIndex - 1)
@@ -117,28 +89,7 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
   }
   return (
     <section aria-label="Actual filter order" className="min-w-0 space-y-2">
-      <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-ink">
-        Convolution
-        <select aria-label="Convolution in model order" value={layerIndex}
-          onChange={event => onSelect(Number(event.target.value), 0)}
-          className="min-h-9 min-w-0 max-w-full flex-1 rounded-md border border-outline bg-canvas px-2 py-1 text-sm font-normal text-ink">
-          {layers.map((entry, index) => <option key={index} value={index}>
-            {index + 1} of {layers.length} · {entry.name}
-          </option>)}
-        </select>
-      </label>
-      <p className="text-xs text-muted">Filters {start + 1} to {start + visible.length} of {layer.outputs}, in output-channel order.</p>
-      <NumberedFilters start={start} names={visible.map(id => patterns[id].label)} selected={filterIndex}
-        onSelect={index => onSelect(layerIndex, index)} />
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        {layer.outputs > filtersPerPage && <div className="flex flex-wrap gap-3 text-xs font-semibold text-accent">
-          <button type="button" aria-label="Show previous 8 filters" disabled={start === 0}
-            onClick={() => onSelect(layerIndex, start - filtersPerPage)} className="min-h-8 disabled:opacity-40">← Previous 8</button>
-          <button type="button" aria-label="Show next 8 filters" disabled={start + filtersPerPage >= layer.outputs}
-            onClick={() => onSelect(layerIndex, start + filtersPerPage)} className="min-h-8 disabled:opacity-40">Next 8 →</button>
-        </div>}
-        <JumpControl label="Filter" index={filterIndex} count={layer.outputs} onJump={index => onSelect(layerIndex, index)} />
-      </div>
+      <FilterOrderIndex catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex} onBrowse={onSelect} />
       <section ref={filterRef} tabIndex={-1} aria-label="Selected filter explanation" className={`${styles.explanation} scroll-mt-20 rounded-xl border border-line bg-canvas p-3 sm:p-4`}>
         <h4 className="mb-2.5 text-base font-semibold leading-snug text-ink" aria-live="polite" aria-atomic="true">
           Filter {filterIndex + 1} · {pattern.label}
@@ -162,7 +113,6 @@ export default function ActualFilterOrder({ catalog, layerIndex, filterIndex, on
             disabled={layerIndex === 0 && filterIndex === 0}>← Previous filter</button>
           <button type="button" className={navButton} aria-label={atLayerEnd ? "View layer takeaway" : "Next filter"} onClick={next}>
             {atLayerEnd ? `What did Conv ${layerIndex + 1} find? ↓` : "Next filter →"}</button>
-          {selectedAction}
         </div>
       </section>
       <div ref={takeawayRef} tabIndex={-1} className="scroll-mt-20">

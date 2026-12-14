@@ -5,10 +5,10 @@ import LayerProgression from '@/components/viewer/LayerProgression'
 
 interface GradCAMTimelineProps {
   job: JobResponse | null
-  selectedStage?: string | null
+  predictionLabel?: string
 }
 
-export default function GradCAMTimeline({ job }: GradCAMTimelineProps) {
+export default function GradCAMTimeline({ job, predictionLabel }: GradCAMTimelineProps) {
   const jobData = job as any
   const gradcam: GradCAMInfo | undefined = jobData?.gradcam
   const topPrediction = jobData?.prediction?.topk?.[0]
@@ -40,7 +40,7 @@ export default function GradCAMTimeline({ job }: GradCAMTimelineProps) {
   return (
     <div className="space-y-4">
       <LayerProgression
-        prediction={classInfo.class_name}
+        prediction={predictionLabel}
         confidence={classInfo.prob}
         layers={layers}
       />

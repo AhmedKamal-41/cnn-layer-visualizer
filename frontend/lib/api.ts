@@ -121,6 +121,7 @@ export async function getConvolutionChannel(
 
 export interface JobResponse {
   job_id: string
+  prediction?: { topk: Pick<GradCAMClassInfo, 'class_id' | 'class_name' | 'prob'>[] }
   layer_takeaways?: LayerTakeaway[]
   model?: Pick<Model, 'id' | 'display_name'>
   model_id?: string

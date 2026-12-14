@@ -14,6 +14,7 @@ import RightDetailsPanel from '@/components/RightDetailsPanel'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import ComparePrediction from '@/components/viewer/ComparePrediction'
 import MethodCitations from '@/components/viewer/MethodCitations'
+import { useLabelMap } from '@/lib/useLabelMap'
 
 export default function ViewerPage() {
   const params = useParams<{ jobId: string }>()
@@ -22,6 +23,11 @@ export default function ViewerPage() {
 
 function JobViewer({ jobId }: { jobId: string }) {
   const [job, setJob] = useState<JobResponse | null>(null)
+  const topPrediction = job?.prediction?.topk?.[0]
+  const recordedName = topPrediction?.class_name?.trim()
+  const needsClassName = !!topPrediction && (!recordedName || /^(?:class_)?\d+$/i.test(recordedName))
+  const classNames = useLabelMap(needsClassName)
+  const predictionLabel = needsClassName ? classNames?.[String(topPrediction.class_id)] : recordedName
   const [selectedStage, setSelectedStage] = useState<string | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [reconnecting, setReconnecting] = useState(false)
@@ -120,6 +126,7 @@ function JobViewer({ jobId }: { jobId: string }) {
       data={convolution}
       jobId={job.job_id}
       modelId={model?.id}
+      predictionLabel={predictionLabel}
       stagePath={selectedLayer?.name}
       originalUrl={jobData.input?.image_url}
     />
@@ -129,7 +136,6 @@ function JobViewer({ jobId }: { jobId: string }) {
       <a href="/#get-started" className="font-medium text-accent underline">Run a new analysis</a> to trace individual convolution filters.
     </p>
   )
-  const topPrediction = jobData.prediction?.topk?.[0]
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -143,8 +149,7 @@ function JobViewer({ jobId }: { jobId: string }) {
               selectedStage={selectedStage}
               onLayerSelect={setSelectedStage}
               inputImageUrl={jobData.input?.image_url ? getImageUrl(jobData.input.image_url) : undefined}
-              predictionLabel={topPrediction?.class_name}
-              predictionProb={topPrediction?.prob}
+              predictionLabel={predictionLabel}
             />
             {convolution?.layers.length ? (
               <a href="#convolution-filter-guide" className="mx-4 mb-3 inline-flex min-h-10 items-center rounded-lg border border-outline bg-canvas px-3 text-sm font-semibold text-accent hover:bg-tint">
@@ -267,7 +272,7 @@ function JobViewer({ jobId }: { jobId: string }) {
                       </details>
                       {/* Grad-CAM below layer details */}
                       <div className="mt-8">
-                        <GradCAMTimeline job={job} selectedStage={selectedStage} />
+                        <GradCAMTimeline job={job} predictionLabel={predictionLabel} />
                       </div>
 
                       <MethodCitations />
@@ -276,7 +281,7 @@ function JobViewer({ jobId }: { jobId: string }) {
                     /* If no layer selected, show Grad-CAM prominently in center */
                     <div className="flex flex-col items-center justify-center min-h-[400px]">
                       <div className="w-full max-w-4xl">
-                        <GradCAMTimeline job={job} selectedStage={selectedStage} />
+                        <GradCAMTimeline job={job} predictionLabel={predictionLabel} />
                       </div>
                       <div className="mt-6 w-full max-w-4xl">{explorer}</div>
                       <div className="w-full max-w-4xl">

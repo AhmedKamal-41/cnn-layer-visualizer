@@ -12,13 +12,14 @@ interface Props {
   layerIndex: number
   atLayerEnd: boolean
   images: FilterImages
+  predictionLabel?: string
   onBrowseLayer: (layer: number) => void
   onStartLayer: (layer: number) => void
   onInspect: (filter: number) => void
   unavailable?: boolean
 }
 
-export default function LayerTakeawayPanel({ findings, catalog, layerIndex, atLayerEnd, images, onBrowseLayer, onStartLayer, onInspect, unavailable }: Props) {
+export default function LayerTakeawayPanel({ findings, catalog, layerIndex, atLayerEnd, images, predictionLabel, onBrowseLayer, onStartLayer, onInspect, unavailable }: Props) {
   const [listOpen, setListOpen] = useState(false)
   const atLast = layerIndex === catalog.layers.length - 1
   const finding = findings?.[layerIndex]
@@ -41,7 +42,12 @@ export default function LayerTakeawayPanel({ findings, catalog, layerIndex, atLa
           aria-label="Previous layer summary" onClick={() => onBrowseLayer(layerIndex - 1)}>← Conv {layerIndex} summary</button>}
         {!atLast && <button type="button" className="min-h-8 text-accent hover:underline"
           aria-label="Next layer summary" onClick={() => onBrowseLayer(layerIndex + 1)}>Conv {layerIndex + 2} summary →</button>}
-        {atLast && images.imageKind === 'analysis' && <a className="inline-flex min-h-8 items-center text-accent underline" href="#prediction-results">View prediction results →</a>}
+        {atLast && images.imageKind === 'analysis' && (predictionLabel
+          ? <div className="flex min-w-0 basis-full flex-wrap items-baseline gap-x-2">
+              <span className="text-muted">Final decision</span>
+              <a className="inline-flex min-h-8 min-w-0 items-center break-words text-sm text-accent underline" href="#prediction-results">{predictionLabel}</a>
+            </div>
+          : <a className="inline-flex min-h-8 items-center text-accent underline" href="#prediction-results">View prediction results →</a>)}
         {atLast && images.imageKind === 'example' && <span className="text-muted">Final convolution</span>}
       </div>
       {findings && findings.length > 1 && <details onToggle={event => setListOpen(event.currentTarget.open)}>

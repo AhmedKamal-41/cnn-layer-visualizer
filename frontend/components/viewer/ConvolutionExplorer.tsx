@@ -168,12 +168,13 @@ function filterInputDescription(layer: ConvolutionLayer, filter: number, rgb: bo
   return `For each position in the result, filter ${filter + 1} reads ${samples} from ${inputs}.`
 }
 
-export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, originalUrl }: {
+export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, originalUrl, predictionLabel }: {
   jobId: string
   modelId?: string
   data: ConvolutionResult
   stagePath?: string
   originalUrl?: string
+  predictionLabel?: string
 }) {
   const { layers } = data
   const [layerIndex, setLayerIndex] = useState(() => Math.max(0, layers.findIndex(layer =>
@@ -262,6 +263,7 @@ export default function ConvolutionExplorer({ jobId, modelId, data, stagePath, o
           selected={filterIndex} firstLayer={layerIndex === 0} />}
         <div className="mt-3 scroll-mt-20" ref={checkpointRef} tabIndex={-1}>
           <LayerTakeawayPanel catalog={catalog} findings={findings} layerIndex={layerIndex} atLayerEnd={atLayerEnd}
+            predictionLabel={predictionLabel}
             images={{ imageKind: 'analysis' }}
             onBrowseLayer={index => {
               selectFilter(index, 0)

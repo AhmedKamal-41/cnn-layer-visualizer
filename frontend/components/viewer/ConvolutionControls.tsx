@@ -29,25 +29,27 @@ export function JumpControl({ label, index, count, onJump }: {
   )
 }
 
-export function Preview({ label, caption, url, sheet, tile = 0, pixelated = false }: {
+export function Preview({ label, caption, url, sheet, tile = 0, pixelated = false, assetOrigin = 'analysis' }: {
   label: string
   caption: string
-  url: string
-  sheet?: FilterSheet
+  url?: string
+  sheet?: Pick<FilterSheet, 'columns' | 'rows'>
   tile?: number
   pixelated?: boolean
+  assetOrigin?: 'site' | 'analysis'
 }) {
   const [failedUrl, setFailedUrl] = useState<string>()
+  const src = url && (assetOrigin === 'site' || url.startsWith('data:') ? url : getImageUrl(url))
   return (
     <figure className="min-w-0">
       <div className="relative aspect-square overflow-hidden rounded-lg border border-line bg-inset">
-        {failedUrl === url ? (
+        {!src || failedUrl === src ? (
           <span className="flex h-full items-center justify-center p-2 text-center text-xs text-muted">Preview unavailable</span>
         ) : (
           // Keep the original pixels and crop sprites without resampling across neighboring tiles.
           // eslint-disable-next-line @next/next/no-img-element
-          <img alt={label} src={url.startsWith('data:') ? url : getImageUrl(url)} loading="lazy"
-            onError={() => setFailedUrl(url)}
+          <img key={src} alt={label} src={src} loading="lazy"
+            onError={() => setFailedUrl(src)}
             className="absolute inset-0 h-full w-full max-w-none object-contain"
             style={sheet ? {
               width: `${sheet.columns * 100}%`,

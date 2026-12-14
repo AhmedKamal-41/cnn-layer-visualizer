@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { getConvolutionOrder, getFilterOrderAnchor } from "@/lib/convolution-order";
 import { loadFilterOrderCatalog, type FilterOrderCatalog, type FilterOrderPreview } from "@/lib/filter-order-catalog";
 import { FAMILIES, MODELS } from "@/lib/models-data";
+import { sampleFilterPreview } from "@/lib/sample-filter-preview";
+import { useSampleFilterMeasurement } from "@/lib/sample-filter-measurement";
 import ActualFilterOrder, { InitialFilterOrder } from "./ActualFilterOrder";
 import FilterOrderExplanation from "./FilterOrderExplanation";
 import ReferenceFilterSequence from "./ReferenceFilterSequence";
@@ -14,6 +16,8 @@ function ModelCatalog({ modelId, preview }: { modelId: string; preview: FilterOr
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selection, select] = useState({ layer: 0, filter: 0 });
+  const images = catalog && sampleFilterPreview(modelId, selection.layer, catalog.layers[selection.layer].outputs);
+  const measurement = useSampleFilterMeasurement(catalog, selection.layer, selection.filter, images?.outputSize);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +31,7 @@ function ModelCatalog({ modelId, preview }: { modelId: string; preview: FilterOr
 
   if (catalog) return (
     <ActualFilterOrder catalog={catalog} layerIndex={selection.layer} filterIndex={selection.filter}
+      images={images ?? { imageKind: 'example' }} measuredDescription={measurement}
       onSelect={(layer, filter) => select({ layer, filter })} />
   );
   return (

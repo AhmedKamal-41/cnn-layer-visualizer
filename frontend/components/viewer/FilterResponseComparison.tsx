@@ -67,7 +67,7 @@ function ComparisonBody({ layer, selected, firstLayer }: ComparisonProps) {
             <div key={index} className="min-w-0">
               <div className="max-w-36">
                 <Preview label={`Filter ${index + 1} result`} caption={pattern.label}
-                  url={layer.response_sheet.url} sheet={layer.response_sheet} tile={index} />
+                  url={layer.response_sheet?.url} sheet={layer.response_sheet} tile={index} />
               </div>
               <p className="mt-1 text-xs">
                 {pattern.explanation}

@@ -119,6 +119,7 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filt
     return () => { active = false }
   }, [modelId, architecture])
   const catalog = useMemo(() => recordedFilterOrder(layers, modelId, modelCatalog), [layers, modelId, modelCatalog])
+  const selectedLayer = layers[layerIndex]
   const start = allLayers ? 0 : Math.min(layerIndex, Math.max(0, layers.length - 2))
   const visibleLayers = allLayers ? layers : layers.slice(start, start + 2)
 
@@ -127,7 +128,9 @@ export default function ConvolutionFilterGuide({ modelId, data, layerIndex, filt
       className={`${styles.guide} w-full scroll-mt-20 rounded-2xl border border-line bg-surface p-3 text-left sm:p-4`}>
       <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">Filters by convolution</h2>
       <ActualFilterOrder catalog={catalog} layerIndex={layerIndex} filterIndex={filterIndex}
-        onSelect={onSelectFilter} measuredDescription={responseDescription(layers[layerIndex], filterIndex)}
+        onSelect={onSelectFilter} measuredDescription={responseDescription(selectedLayer, filterIndex)}
+        images={{ imageKind: 'analysis', inputUrl: data.input_url, responseUrl: selectedLayer.response_sheet?.url,
+          columns: selectedLayer.response_sheet?.columns, rows: selectedLayer.response_sheet?.rows, outputSize: selectedLayer.output_size }}
         selectedAction={<button type="button" className="min-h-8 text-xs font-semibold text-accent underline"
           onClick={() => onViewFilter(layerIndex, filterIndex)}>View filter result</button>} />
       {layers.some(layer => !layer.filter_groups?.length && !layer.interpretations?.length) && (

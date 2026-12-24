@@ -1,5 +1,6 @@
 """Transactional FIFO queue and job records, kept outside the public artifacts directory."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -14,9 +15,31 @@ from app.inspect.channel_steps import release_unused_weights
 from app.jobs.comparison import Comparison
 from app.jobs.models import JobRecord
 
+DAILY_RUN_LIMIT = 15
+SECONDS_PER_DAY = 86_400
+
 
 class QueueFull(Exception):
     pass
+
+
+class DailyRunLimit(Exception):
+    def __init__(self, retry_after: int):
+        super().__init__(f"This IP address has used all {DAILY_RUN_LIMIT} runs for today. Try again at midnight UTC.")
+        self.retry_after = retry_after
+
+
+def reserve_run(db: sqlite3.Connection, client_ip: str, now: float) -> None:
+    """Charge only if the enclosing queue transaction commits."""
+    day, elapsed = divmod(int(now), SECONDS_PER_DAY)
+    visitor = hashlib.sha256(f"{day}:{client_ip}".encode()).digest()
+    update = db.execute(
+        "INSERT INTO daily_runs(day,visitor,runs) VALUES(?,?,1) "
+        "ON CONFLICT(day,visitor) DO UPDATE SET runs=runs+1 WHERE runs<?",
+        (day, visitor, DAILY_RUN_LIMIT),
+    )
+    if not update.rowcount:
+        raise DailyRunLimit(SECONDS_PER_DAY - elapsed)
 
 
 class JobStore:
@@ -54,14 +77,19 @@ class JobStore:
                 );
                 CREATE INDEX IF NOT EXISTS jobs_queue ON jobs(status,created);
                 CREATE INDEX IF NOT EXISTS jobs_cache ON jobs(cache_key,status);
+                CREATE TABLE IF NOT EXISTS daily_runs (
+                    day INTEGER NOT NULL, visitor BLOB NOT NULL, runs INTEGER NOT NULL,
+                    PRIMARY KEY(day, visitor)
+                );
             """)
             self.initialized = True
         finally:
             db.close()
 
-    def create(self, job, image, top_k, cam_layers, cache_key):
-        now = time.time()
+    def create(self, job, image, top_k, cam_layers, cache_key, client_ip):
         with self.db(write=True) as db:
+            now = time.time()
+            reserve_run(db, client_ip, now)
             if shutil.disk_usage(self.storage_dir).free < len(image) + 64 * 1024 * 1024:
                 raise QueueFull("Analysis storage is temporarily full. Please try again later.")
             hit = db.execute(
@@ -166,7 +194,7 @@ class JobStore:
                 db.execute("UPDATE jobs SET status=?,record=?,expires=?,image=CASE WHEN ? THEN image ELSE NULL END "
                            "WHERE id=?", (record["status"], json.dumps(record), expires, retry, row["id"]))
 
-    def comparison(self, job, start):
+    def comparison(self, job, start, client_ip):
         with self.db(write=start) as db:
             parent = db.execute("SELECT cache_key FROM jobs WHERE id=? AND kind='analysis' AND expires>?",
                                 (job.job_id, time.time())).fetchone()
@@ -179,6 +207,7 @@ class JobStore:
                 return Comparison.model_validate_json(row["record"])
             if not start:
                 return None
+            reserve_run(db, client_ip, time.time())
             model = "resnet50" if job.model_id == "mobilenet_v2" else "mobilenet_v2"
             result = Comparison(model_id=model, target_id=job.result.prediction["topk"][0]["class_id"])
             db.execute("INSERT OR REPLACE INTO jobs(id,kind,source,created,status,record) "
@@ -187,6 +216,7 @@ class JobStore:
 
     def cleanup(self):
         with self.db(write=True) as db:
+            db.execute("DELETE FROM daily_runs WHERE day<?", (int(time.time()) // SECONDS_PER_DAY,))
             expired = db.execute("SELECT id,kind FROM jobs WHERE expires<=? AND id NOT IN "
                                  "(SELECT source FROM jobs WHERE kind='comparison' AND status IN ('queued','running'))",
                                  (time.time(),)).fetchall()

@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
+from app.core.client_ip import client_ip
+
 
 def create_gateway(worker_url, cors_origins, transport=None):
     @asynccontextmanager
@@ -39,6 +41,8 @@ def create_gateway(worker_url, cors_origins, transport=None):
             url = url.copy_with(query=request.scope["query_string"])
         headers = {k: v for k, v in request.headers.items()
                    if k.lower() in {"content-type", "content-length", "range", "if-none-match", "if-modified-since"}}
+        if request.method == "POST":
+            headers["x-real-ip"] = client_ip(request)
         body = request.stream() if request.method == "POST" else None
         try:
             upstream = await client.send(client.build_request(request.method, url, headers=headers,

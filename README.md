@@ -80,6 +80,7 @@ The comparison chart plots ImageNet accuracy against approximate CPU inference t
 - **Model comparison.** Explore how ResNet-50 and MobileNet V2 score the same kitten when its face or background is covered. For your own upload, request a second model's top prediction and its score for the original model's chosen class.
 - **Resumable analyses.** The viewer shows progress as the worker loads the model, prepares the image, predicts classes, extracts feature maps, generates heatmaps, and saves results. You can close the tab and return using the job ID.
 - **Recent jobs.** The browser keeps up to 20 recent job links in local storage. Anyone with the full link or ID can view that analysis. Results are available for 24 hours after completion.
+- **Daily limit.** ConvLens allows 15 runs per IP address each day, resetting at midnight UTC. Visitors sharing a public IP share the allowance.
 
 ## 🛠️ Tech Stack <a id="tech-stack"></a>
 
@@ -218,6 +219,10 @@ The supplied [Compose file](docker-compose.yml) configures the three services. T
 | GET | `/api/v1/jobs/{job_id}` | Read progress or retrieve predictions, layer metadata, timings, and artifact URLs. |
 | POST / GET | `/api/v1/jobs/{job_id}/comparison` | Request a second model's prediction for a completed job or read its status and result. |
 | GET | `/static/{path}` | Fetch an image using an artifact URL from the result. |
+
+Each accepted upload counts once, including a cache hit that creates a new job ID. A comparison counts only when it queues a new prediction. Validation errors, capacity rejections, worker recovery, polling, and reopening results use no runs. Once the limit is reached, a new run returns HTTP 429 with `Retry-After` in seconds until midnight UTC.
+
+The worker updates the daily counter and queues the job in one SQLite transaction. The gateway uses Railway’s `X-Real-IP` on Railway and the connection address elsewhere. It sets `X-Real-IP` on the private hop. Keep the worker started by `worker-start.sh` private, since it trusts this header. Standalone local servers ignore it.
 
 Submit the bundled photo to the local API from the repository root:
 

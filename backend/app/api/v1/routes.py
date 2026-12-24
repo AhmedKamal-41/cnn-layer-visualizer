@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Path, Request, UploadFile
 
+from app.core.client_ip import client_ip
 from app.core.config import settings
 from app.inspect.channel_steps import render_channel_step
 from app.jobs.comparison import Comparison
@@ -35,6 +36,7 @@ router = APIRouter()
 
 @router.post("/jobs", response_model=JobRecord)
 async def create_job(
+    request: Request,
     image: UploadFile = File(...),
     model_id: str = Form(...),
     top_k: Optional[int] = Form(None),
@@ -98,7 +100,9 @@ async def create_job(
 
     # Create job
     try:
-        job_id = await job_service.create_job(model_id, image_bytes, top_k=top_k, cam_layers=cam_layers_list)
+        job_id = await job_service.create_job(
+            model_id, image_bytes, top_k=top_k, cam_layers=cam_layers_list, client_ip=client_ip(request)
+        )
     except QueueFull as exc:
         raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "15"}) from exc
 
@@ -298,7 +302,9 @@ async def compare_prediction(job_id: str, request: Request):
         raise HTTPException(status_code=404, detail="The original analysis has expired.")
     if job.status != JobStatus.SUCCEEDED or job.result is None:
         raise HTTPException(status_code=409, detail="Finish the original analysis first.")
-    comparison = job_service.comparison_for(job, start=request.method == "POST")
+    comparison = await asyncio.to_thread(
+        job_service.comparison_for, job, start=request.method == "POST", client_ip=client_ip(request)
+    )
     if comparison is None:
         raise HTTPException(status_code=404, detail="No comparison has been requested.")
     return comparison

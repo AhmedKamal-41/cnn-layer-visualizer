@@ -39,8 +39,11 @@ export default function PrivacyPage() {
               and results for deletion 24 hours after the job finishes.
             </li>
             <li>
-              <strong>No personal information.</strong> ConvLens does not require accounts,
-              does not collect names, emails, or any identifying information.
+              <strong>Daily run limit.</strong> ConvLens works without an account. We use
+              your IP address to count up to 15 runs per day. The counter stores a daily
+              hash of the address and a run count, separate from your job records.
+              The limit resets at midnight UTC. The worker removes old counters during
+              its next cleanup.
             </li>
           </ul>
         </Section>

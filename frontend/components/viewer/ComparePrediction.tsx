@@ -47,7 +47,7 @@ export default function ComparePrediction({ jobId, model, target }: Props) {
         <div aria-live="polite" className="text-sm">
           {error ? error : finished && result.top_prediction && result.target_score !== null ? (
             <p className="mt-2"><strong>{secondModel} {result.top_prediction.class_id === target.class_id ? 'agrees' : 'disagrees'}.</strong> Its top prediction is “{result.top_prediction.class_name}” ({(100 * result.top_prediction.prob).toFixed(1)}%). Its score for “{target.class_name}” is {(100 * result.target_score).toFixed(1)}%.</p>
-          ) : attempt > 0 ? (result?.status === 'running' ? 'Scoring your photo…' : 'Waiting for the comparison…') : 'Compare the scores on this same photo with one additional prediction.'}
+          ) : attempt > 0 ? (result?.status === 'running' ? 'Scoring your photo…' : 'Waiting for the comparison…') : 'A new comparison uses one daily run. Reopening a comparison is free.'}
         </div>
       </div>
     </section>

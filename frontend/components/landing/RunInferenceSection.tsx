@@ -177,6 +177,10 @@ export default function RunInferenceSection({
               )}
             </button>
 
+            <p className="text-center text-sm text-muted">
+              Each IP address gets 15 runs per day, including new model comparisons. The limit resets at midnight UTC.
+            </p>
+
             {!isLoadingModels &&
               !modelsError &&
               models.length > 0 &&
@@ -190,7 +194,7 @@ export default function RunInferenceSection({
               )}
 
             {jobError && (
-              <div className="rounded-lg border border-danger bg-danger-bg p-4">
+              <div role="alert" className="rounded-lg border border-danger bg-danger-bg p-4">
                 <div className="flex">
                   <svg className="h-5 w-5 flex-shrink-0 text-danger" viewBox="0 0 20 20" fill="currentColor">
                     <path

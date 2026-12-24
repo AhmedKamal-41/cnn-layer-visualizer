@@ -54,20 +54,20 @@ class DurableJobService:
         self._worker = None
         self._model_lock = threading.Lock()
 
-    async def create_job(self, model_id, image_bytes, top_k=3, cam_layers=None):
+    async def create_job(self, model_id, image_bytes, top_k=3, cam_layers=None, *, client_ip="local"):
         layers = cam_layers if cam_layers is not None else get_default_cam_layers(model_id)
         key = cache_service.compute_cache_key(image_bytes, model_id, top_k, layers) if settings.CACHE_ENABLED else None
         record = JobRecord(job_id=str(uuid4()), model_id=model_id, status=JobStatus.QUEUED,
                            message="Waiting for the analysis worker.")
-        job_id = await asyncio.to_thread(self.store.create, record, image_bytes, top_k, layers, key)
+        job_id = await asyncio.to_thread(self.store.create, record, image_bytes, top_k, layers, key, client_ip)
         self._wake.set()
         return job_id
 
     async def get_job(self, job_id):
         return await asyncio.to_thread(self.store.get, job_id)
 
-    def comparison_for(self, job, start):
-        result = self.store.comparison(job, start)
+    def comparison_for(self, job, start, *, client_ip="local"):
+        result = self.store.comparison(job, start, client_ip)
         if start:
             self._wake.set()
         return result

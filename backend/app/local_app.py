@@ -7,8 +7,9 @@ import os
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.routes import health_check as worker_health
@@ -16,6 +17,7 @@ from app.api.v1.routes import router as v1_router
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.jobs.service import job_service
+from app.jobs.store import DailyRunLimit
 from app.models.loaders import load_model, remove_from_cache
 from app.models.registry import get_all_model_ids
 
@@ -37,6 +39,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(DailyRunLimit)
+async def daily_limit_exceeded(request: Request, exc: DailyRunLimit):
+    return JSONResponse(
+        {"detail": str(exc)}, status_code=429,
+        headers={"Retry-After": str(exc.retry_after), "Cache-Control": "no-store"},
+    )
+
 
 # Register API routers
 app.include_router(v1_router, prefix="/api/v1", tags=["v1"])
